@@ -722,7 +722,33 @@ for (let i = 0; i < SN; i++) {
   const b = 0.75 + 0.35 * rand(); snow.col.set([0.9 * b, 0.95 * b, 1.0 * b], i * 3);
 }
 scene.add(snow.pts);
+// finale "warp": gold stars stream out of the scene straight at the viewer. Each star dims as it
+// gets close to the camera, so the screen never washes out white.
+const WS = 320, warp = pointCloud(WS, 0.16, 0), warpV = new Float32Array(WS), warpBase = new Float32Array(WS * 3);
+warp.pts.material.map = starTexture();
+function warpSeed(i, zMin, zMax) {
+  const a = rand() * Math.PI * 2, r = 0.3 + Math.sqrt(rand()) * 5.5;
+  warp.pos.set([r * Math.cos(a), CAM_Y + r * Math.sin(a) * 1.3, zMin + rand() * (zMax - zMin)], i * 3);
+  warpV[i] = 9 + rand() * 9;
+  warpBase.set(rand() < 0.8 ? [1.25, 1.0, 0.6] : [1, 1, 1], i * 3);
+}
+for (let i = 0; i < WS; i++) warpSeed(i, -25, 0);
+warp.col.fill(0); scene.add(warp.pts);
+function warpBurst() { for (let i = 0; i < WS; i++) warpSeed(i, -22, 4); }
+function warpUpdate(t, dt) {
+  const ft = S.finaleT > 0 ? t - S.finaleT : -1;
+  warp.pts.material.opacity = ft < 0 ? 0 : smooth(ft / 0.15) * (1 - smooth((ft - 2.0) / 0.8));
+  if (warp.pts.material.opacity <= 0) return;
+  for (let i = 0; i < WS; i++) {
+    const k = i * 3; warp.pos[k + 2] += warpV[i] * dt;
+    if (warp.pos[k + 2] > 13) warpSeed(i, -25, -18);
+    const z = warp.pos[k + 2], l = smooth((z + 25) / 12) * (1 - smooth((z - 7) / 5));   // fade in far away, out near the lens
+    warp.col[k] = warpBase[k] * l; warp.col[k + 1] = warpBase[k + 1] * l; warp.col[k + 2] = warpBase[k + 2] * l;
+  }
+  warp.g.attributes.position.needsUpdate = true; warp.g.attributes.color.needsUpdate = true;
+}
 function snowBurst(cx, cy) {      // flakes fly out of the hands toward the viewer, then drift
+  warpBurst();
   for (let i = 0; i < SN; i++) {
     const a = rand() * Math.PI * 2, r = rand() * 0.6;
     snow.pos.set([cx + r * Math.cos(a), cy + r * Math.sin(a), 1 + rand() * 2], i * 3);
@@ -1422,6 +1448,7 @@ function updateScene(t, dt) {
   heart.g.attributes.position.needsUpdate = true; heart.g.attributes.color.needsUpdate = true;
 
   // snow
+  warpUpdate(t, dt);
   snow.pts.material.opacity = S.finaleT > 0 ? 0.7 * smooth((t - S.finaleT) / 0.4) : 0;
   if (S.finaleT > 0) {
     const drag = Math.exp(-dt * 1.2);
@@ -1470,7 +1497,7 @@ const glLayer = document.createElement("canvas");
 const END_STARS = Array.from({ length: 90 }, (_, i) => ({ x: rand(), y: rand(), r: 0.6 + rand() * 1.8, ph: rand() * 6.28, sp: 0.6 + rand() * 1.6 }));
 const END_SNOW = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(), r: 1.5 + rand() * 3.5, v: 0.03 + rand() * 0.05, w: rand() * 6.28 }));
 function drawEndCard(ft, to, from) {
-  const a = smooth((ft - 5.0) / 1.6); if (a <= 0) return;
+  const a = smooth((ft - 2.2) / 1.2); if (a <= 0) return;
   const cx = W / 2, cy = H / 2, U = Math.min(W, H * 0.62) / 1080;       // U: 1 on the 1080x1920 card
   ctx.save(); ctx.globalAlpha = a;
   // background: deep wine at the centre fading to midnight blue, with a soft warm glow
@@ -1487,7 +1514,7 @@ function drawEndCard(ft, to, from) {
   }
   ctx.fillStyle = "#ffffff";
   for (const s of END_SNOW) {
-    const y = ((s.y + (ft - 5) * s.v) % 1) * H, x = s.x * W + Math.sin(ft * 0.8 + s.w) * 18 * U;
+    const y = ((s.y + (ft - 2.2) * s.v) % 1) * H, x = s.x * W + Math.sin(ft * 0.8 + s.w) * 18 * U;
     ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(x, y, s.r * U * 1.4, 0, 7); ctx.fill();
   }
   // a thin double gold frame with small stars at the corners
@@ -1511,18 +1538,18 @@ function drawEndCard(ft, to, from) {
   };
   const titleGold = ctx.createLinearGradient(cx - 380 * U, 0, cx + 380 * U, 0);
   titleGold.addColorStop(0, "#f4cf8a"); titleGold.addColorStop(0.5, "#fff3d6"); titleGold.addColorStop(1, "#e6b46a");
-  line("Merry", `${150 * U}px 'Great Vibes', Georgia, serif`, cy - 70 * U, 5.6, titleGold, "rgba(255,200,120,.55)");
-  line("Christmas", `${150 * U}px 'Great Vibes', Georgia, serif`, cy + 90 * U, 5.9, titleGold, "rgba(255,200,120,.55)");
+  line("Merry", `${150 * U}px 'Great Vibes', Georgia, serif`, cy - 70 * U, 2.8, titleGold, "rgba(255,200,120,.55)");
+  line("Christmas", `${150 * U}px 'Great Vibes', Georgia, serif`, cy + 90 * U, 3.1, titleGold, "rgba(255,200,120,.55)");
   // divider: two short gold lines and a star
-  const dk = smooth((ft - 6.3) / 0.8);
+  const dk = smooth((ft - 3.5) / 0.8);
   if (dk > 0) {
     ctx.globalAlpha = a * dk; ctx.strokeStyle = gold; ctx.lineWidth = 1.5 * U; const dy = cy + 170 * U, dl = 150 * U * dk;
     ctx.beginPath(); ctx.moveTo(cx - 30 * U - dl, dy); ctx.lineTo(cx - 30 * U, dy); ctx.moveTo(cx + 30 * U, dy); ctx.lineTo(cx + 30 * U + dl, dy); ctx.stroke();
     ctx.fillStyle = "#f7e1ae"; star4(cx, dy, 14 * U);
   }
-  line(`dear ${to}`, `italic 500 ${54 * U}px 'Playfair Display', Georgia, serif`, cy + 260 * U, 6.5, "#f6eadb");
-  line(`with love, ${from}`, `600 ${52 * U}px Caveat, Georgia, cursive`, cy + 340 * U, 6.9, "#f1c9a6");
-  line("W R A P P E D   I N   S T A R L I G H T", `500 ${20 * U}px -apple-system, 'Helvetica Neue', sans-serif`, H - m - 48 * U, 7.3, "rgba(241,214,160,.75)");
+  line(`dear ${to}`, `italic 500 ${54 * U}px 'Playfair Display', Georgia, serif`, cy + 260 * U, 3.7, "#f6eadb");
+  line(`with love, ${from}`, `600 ${52 * U}px Caveat, Georgia, cursive`, cy + 340 * U, 4.1, "#f1c9a6");
+  line("W R A P P E D   I N   S T A R L I G H T", `500 ${20 * U}px -apple-system, 'Helvetica Neue', sans-serif`, H - m - 48 * U, 4.5, "rgba(241,214,160,.75)");
   ctx.restore();
 }
 // ---------- the line under the camera: text, font and colour are the user's ----------
@@ -1566,7 +1593,12 @@ function composite(t) {
   ctx.drawImage(glLayer, GL.x, GL.y);
   ctx.globalCompositeOperation = "source-over";
 
-  // camera window
+  // camera window: when both hands open for the finale it shrinks and fades away in ~0.5 s
+  const camA = S.finaleT > 0 ? 1 - smooth((t - S.finaleT) / 0.5) : 1;
+  if (camA > 0.01) {
+  ctx.save(); ctx.globalAlpha = camA;
+  if (camA < 1) { const s = 0.9 + 0.1 * camA, cx = CAM.x + CAM.w / 2, cy = CAM.y + CAM.h / 2;
+    ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); }
   ctx.fillStyle = "#1a2340"; ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.fill();
   if (camReady && video.videoWidth) {
     cover(ctx, video, CAM.x, CAM.y, CAM.w, CAM.h, true);
@@ -1589,6 +1621,8 @@ function composite(t) {
   }
   ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.stroke();
+  ctx.restore();
+  }
   // step label
   if ($("showLabel").checked) {
     const lab = label();
@@ -1823,7 +1857,7 @@ $("ctaMake").onclick = () => {
   fullReset(); toggleDrawer("settings", true); setTimeout(() => $("toName").focus(), 400);
 };
 function ctaTick() {
-  const show = S.phase === "finale" && now() - S.finaleT > 8.5 && !(recorder && recorder.state === "recording");
+  const show = S.phase === "finale" && now() - S.finaleT > 5.5 && !(recorder && recorder.state === "recording");
   if ($("cta").hidden === show) $("cta").hidden = !show;
 }
 

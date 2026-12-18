@@ -1,0 +1,1859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped in Starlight · Gesture Christmas Card</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#05070d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Great+Vibes&family=Playfair+Display:ital,wght@1,500&display=swap">
+<style>
+  :root {
+    --bg: #05070d; --glass: rgba(255,255,255,.045); --glass-2: rgba(255,255,255,.07);
+    --line: rgba(255,255,255,.09); --text: #ece8e1; --muted: #8c96ab; --faint: #5d667a;
+    --gold: #f1d6a0; --rose: #ec8fa3; --ok: #8fd6b0;
+    --serif: "New York", "Iowan Old Style", Georgia, serif;
+    --sans: "SF Pro Text", -apple-system, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overscroll-behavior: none; touch-action: manipulation; }
+  body {
+    color: var(--text); font: 13px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1100px 680px at 8% -8%, #1a2446 0%, transparent 62%),
+      radial-gradient(900px 640px at 105% 108%, #2b1630 0%, transparent 60%),
+      var(--bg);
+    display: grid; place-items: center; padding: 0; overflow: hidden;
+  }
+  body.idle, body.idle * { cursor: none; }
+  /* ambient light: a tiny, heavily blurred copy of the card fills the whole window */
+  #ambient { position: fixed; inset: -8%; width: 116%; height: 116%; z-index: 0; pointer-events: none;
+    filter: blur(70px) saturate(1.35); opacity: .55; }
+  .card {
+    background: rgba(12,16,28,.62); border: 1px solid var(--line); border-radius: 22px;
+    backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    padding: 22px 22px 20px; max-height: calc(100vh - 32px); overflow: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  }
+  /* side drawers float over the edges and slide away */
+  .drawer { position: fixed; top: calc(16px + env(safe-area-inset-top)); width: min(330px, calc(100vw - 32px)); z-index: 5;
+    transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .35s; }
+  #guide { left: 16px; } #settings { right: 16px; width: min(320px, calc(100vw - 32px)); }
+  #guide.closed { transform: translateX(calc(-100% - 32px)); opacity: 0; pointer-events: none; }
+  #settings.closed { transform: translateX(calc(100% + 32px)); opacity: 0; pointer-events: none; }
+  .close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--glass-2); color: var(--muted); cursor: pointer; font-size: 14px; }
+  .close:hover { color: var(--text); }
+  .dock { position: fixed; top: calc(16px + env(safe-area-inset-top)); z-index: 4; display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer;
+    background: rgba(12,16,28,.5); color: #cfd4de; font: 500 12.5px var(--sans);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: opacity .4s, transform .3s; }
+  .dock:hover { color: #fff; border-color: rgba(241,214,160,.4); }
+  .dock .kbd { opacity: .7; }
+  #openGuide { left: 16px; } #openSettings { right: 124px; }
+  /* language switch, top right; stays above the settings drawer */
+  .lang { position: fixed; top: calc(16px + env(safe-area-inset-top)); right: 16px; z-index: 7; display: flex;
+    padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: rgba(12,16,28,.55);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: opacity .4s; }
+  .lang button { border: 0; background: transparent; color: var(--muted); font: 600 11.5px var(--sans);
+    padding: 6px 10px; border-radius: 999px; cursor: pointer; transition: background .25s, color .25s; }
+  .lang button.on { background: linear-gradient(90deg, #f3d9a4, #ec9fb0); color: #1a1209; }
+  body.idle .lang { opacity: 0; }
+  #settings { top: calc(64px + env(safe-area-inset-top)); max-height: calc(100vh - 80px); }
+  #fsBtn { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px; }
+  select { background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 6px; font: 12px var(--sans); outline: none; }
+  .dock.away { opacity: 0; pointer-events: none; transform: scale(.9); }
+  body.idle .dock { opacity: 0; }
+  .card::-webkit-scrollbar { width: 0; }
+  .eyebrow { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: italic 400 30px/1.15 var(--serif); margin: 6px 0 2px; letter-spacing: -.01em;
+    background: linear-gradient(90deg, #fff4dc, var(--gold) 55%, var(--rose)); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .section { margin-top: 18px; }
+  .section > .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint);
+    margin-bottom: 10px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    background: var(--glass-2); border: 1px solid var(--line); font-size: 12px; color: #c9cfdb; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .dot.rec { background: #ff5b6e; box-shadow: 0 0 10px #ff5b6e; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+
+  .steps { list-style: none; margin: 0; padding: 0; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 1px;
+    background: linear-gradient(var(--line), rgba(255,255,255,.02)); }
+  .step { display: grid; grid-template-columns: 32px 1fr; gap: 10px; padding: 7px 0; position: relative;
+    transition: opacity .3s; opacity: .45; }
+  .step .ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: #0d1222; border: 1px solid var(--line); font-size: 15px; transition: all .3s; }
+  .step .t { font-weight: 600; font-size: 13px; color: #e6e1d8; }
+  .step .d { color: var(--muted); font-size: 12px; }
+  .step.done { opacity: .7; }
+  .step.done .ic { border-color: rgba(143,214,176,.45); }
+  .step.now { opacity: 1; }
+  .step.now .ic { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(241,214,160,.12), 0 0 18px rgba(241,214,160,.35); }
+  .step.now .t { color: var(--gold); }
+  .extras { display: grid; gap: 8px; }
+  .extra { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px;
+    background: var(--glass); border: 1px solid var(--line); transition: border-color .3s, background .3s; }
+  .extra.hit { border-color: var(--rose); background: rgba(236,143,163,.08); }
+  .extra b { display: block; font-weight: 600; color: #e6e1d8; }
+  .extra span { color: var(--muted); font-size: 12px; }
+  .kbd { font: 11px var(--sans); padding: 1px 6px; border-radius: 6px; background: var(--glass-2);
+    border: 1px solid var(--line); }
+
+  /* the card fills the whole screen; its shape follows the screen (see computeLayout) */
+  .stage-wrap { position: fixed; inset: 0; z-index: 1; container-type: size; }
+  #stage { width: 100%; height: 100%; display: block; object-fit: contain; }
+  #hud { font-size: min(1.75cqh, 3.4cqw); }
+  @media (hover: none) { .dock .kbd, .kbd-only { display: none; } .dock { padding: 11px 16px; font-size: 14px; } }
+
+  /* game-style HUD over the card (DOM only, never recorded) */
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+  .prompt.nudge { pointer-events: auto; cursor: pointer; }
+  .pips { position: absolute; top: 3.2%; left: 50%; transform: translateX(-50%); display: flex; gap: .7em; }
+  .pip { width: .62em; height: .62em; border-radius: 50%; background: rgba(255,255,255,.16); transition: all .4s; }
+  .pip.done { background: var(--gold); box-shadow: 0 0 .6em rgba(241,214,160,.6); }
+  .pip.now { background: transparent; box-shadow: 0 0 0 .14em var(--gold); animation: pipPulse 1.6s infinite; }
+  .pip.burst { animation: pipBurst .6s ease-out; }
+  @keyframes pipPulse { 50% { box-shadow: 0 0 0 .14em var(--gold), 0 0 0 .5em rgba(241,214,160,.12); } }
+  @keyframes pipBurst { 0% { transform: scale(1); } 40% { transform: scale(2.2); box-shadow: 0 0 1.4em var(--gold); } 100% { transform: scale(1); } }
+  .hud-rec { position: absolute; top: 2.4%; right: 4%; display: flex; align-items: center; gap: .45em;
+    font: 600 .8em var(--sans); color: #ffd6dc; padding: .3em .7em; border-radius: 99px; background: rgba(0,0,0,.35); }
+  .toasts { position: absolute; top: 6.4%; left: 0; right: 0; display: grid; justify-items: center; gap: .4em; }
+  .toast { display: flex; align-items: center; gap: .55em; padding: .45em 1em .45em .55em; border-radius: 99px;
+    background: rgba(10,14,26,.72); border: 1px solid rgba(236,143,163,.45); color: #fbe9ee; font: 500 .82em var(--sans);
+    backdrop-filter: blur(10px); animation: toastIn .45s cubic-bezier(.2,.9,.3,1.3), toastOut .5s 2.4s forwards; }
+  .toast i { font-style: normal; width: 1.7em; height: 1.7em; display: grid; place-items: center; border-radius: 50%;
+    background: rgba(236,143,163,.18); }
+  .toast small { color: var(--rose); letter-spacing: .12em; font-size: .78em; text-transform: uppercase; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-.8em) scale(.9); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(-.5em); } }
+  .prompt { position: absolute; left: 50%; bottom: 4.2%; transform: translateX(-50%); max-width: 88%;
+    display: flex; align-items: center; gap: .8em; padding: .65em 1.3em .65em .7em; border-radius: 1.6em;
+    background: rgba(8,12,24,.62); border: 1px solid rgba(241,214,160,.28); color: #fff3dc;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    transition: opacity .5s, transform .5s cubic-bezier(.2,.8,.2,1), padding .4s, border-color .4s; }
+  .prompt .pic { font-size: 1.6em; width: 1.6em; text-align: center; animation: bob 1.8s ease-in-out infinite; }
+  .prompt .pt { font-weight: 600; font-size: 1em; white-space: nowrap; }
+  .prompt .pd { color: #b8bfce; font-size: .8em; max-height: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+    transition: max-height .4s, opacity .4s, margin .4s; }
+  .prompt.big .pd, .prompt.nudge .pd { max-height: 3em; opacity: 1; margin-top: .15em; }
+  .prompt.compact { opacity: .62; transform: translateX(-50%) scale(.88); padding: .45em 1em .45em .5em; }
+  .prompt.compact .pic { animation: none; }
+  .prompt.nudge { border-color: rgba(241,214,160,.6); box-shadow: 0 0 2em rgba(241,214,160,.15); }
+  .prompt.gone { opacity: 0; transform: translateX(-50%) translateY(1em); }
+  .prompt.pop { animation: pop .55s cubic-bezier(.2,.9,.3,1.25); }
+  @keyframes pop { from { opacity: 0; transform: translateX(-50%) translateY(.8em) scale(.9); } }
+  @keyframes bob { 50% { transform: translateY(-.12em) rotate(-6deg); } }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: grid; gap: 4px; }
+  .field small { color: var(--faint); font-size: 11px; }
+  input[type=text] { width: 100%; background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 10px; font: 13px var(--sans); outline: none; transition: border-color .2s; }
+  input[type=text]:focus { border-color: rgba(241,214,160,.5); }
+  .photos { display: grid; gap: 10px; }
+  .photo { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; }
+  .thumb { width: 56px; height: 56px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.18);
+    display: grid; place-items: center; cursor: pointer; color: var(--faint); font-size: 20px;
+    background: rgba(0,0,0,.2) center / cover no-repeat; transition: border-color .2s; }
+  .thumb:hover { border-color: var(--gold); }
+  .thumb input { display: none; }
+  .filebtn { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px;
+    border: 1px dashed rgba(255,255,255,.16); color: var(--muted); cursor: pointer; }
+  .filebtn input { display: none; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; color: #cfd4de; }
+  .switch { position: relative; width: 36px; height: 20px; }
+  .switch input { display: none; }
+  .switch i { position: absolute; inset: 0; border-radius: 99px; background: rgba(255,255,255,.12); transition: .2s; }
+  .switch i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; transition: .2s; }
+  .switch input:checked + i { background: linear-gradient(90deg, #d9a96a, var(--rose)); }
+  .switch input:checked + i::after { transform: translateX(16px); }
+  .btn { width: 100%; border: 0; border-radius: 14px; padding: 12px; font: 600 14px var(--sans); cursor: pointer;
+    color: #1a1209; background: linear-gradient(90deg, #f3d9a4, #ec9fb0); transition: transform .15s, filter .2s; }
+  .btn:hover { filter: brightness(1.06); } .btn:active { transform: scale(.98); }
+  .btn.recording { background: #ff5b6e; color: #fff; }
+  .btn.ghost { background: var(--glass-2); color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .btns { display: grid; gap: 8px; }
+  .btn.gift { background: linear-gradient(90deg, #d4485e, #f08a6c); color: #fff; }
+  #giftUrl { font-size: 11.5px; color: var(--gold); }
+  /* gift-link welcome + "make your own" overlays */
+  .veil { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(800px 600px at 50% 45%, rgba(74,26,44,.92), rgba(5,7,13,.96)); transition: opacity .6s; }
+  .veil.hide { opacity: 0; pointer-events: none; }
+  .veil .box { text-align: center; max-width: 440px; }
+  .veil .gift-ic { font-size: 74px; animation: bob 2.2s ease-in-out infinite; }
+  .veil h2 { font: italic 400 34px/1.2 var(--serif); margin: 14px 0 8px; color: #fff3dc; }
+  .veil p { color: #c9bfb4; margin: 0 0 22px; font-size: 14px; }
+  .veil .btn { width: auto; padding: 13px 26px; }
+  .cta { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8;
+    display: flex; gap: 8px; animation: pop .6s cubic-bezier(.2,.9,.3,1.25); }
+  .cta .btn { width: auto; padding: 12px 20px; white-space: nowrap; }
+  #dl a { color: var(--gold); text-decoration: none; border-bottom: 1px solid rgba(241,214,160,.4); }
+  #status { color: var(--muted); font-size: 12px; margin-top: 10px; white-space: pre-line; }
+  video#cam { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="ambient" width="36" height="64"></canvas>
+<button class="dock" id="openGuide"><span data-i18n="dock_guide"></span> <span class="kbd">G</span></button>
+<button class="dock" id="openSettings"><span data-i18n="dock_settings"></span> <span class="kbd">S</span></button>
+<div class="lang" id="langBtn" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="zh">中文</button></div>
+<button class="dock" id="fsBtn"><span data-i18n="dock_fs"></span> <span class="kbd">F</span></button>
+<aside class="card drawer closed" id="guide">
+  <button class="close" data-close="guide" data-i18n-title="collapse_g">✕</button>
+  <div class="eyebrow">Gesture Christmas Card</div>
+  <h1>Wrapped in Starlight</h1>
+  <p class="sub" data-i18n="sub"></p>
+  <div class="chips">
+    <span class="chip"><span class="dot" id="camDot"></span><span id="camTxt"></span></span>
+    <span class="chip">✋ <span id="handTxt"></span></span>
+  </div>
+  <div class="section">
+    <div class="label" data-i18n="lbl_steps"></div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <div class="section">
+    <div class="label" data-i18n="lbl_free"></div>
+    <div class="extras">
+      <div class="extra" id="ex-trail"><div>☝️</div><div><b data-i18n="trail_b"></b><span data-i18n="trail_s"></span></div></div>
+      <div class="extra" id="ex-spin"><div>👋</div><div><b data-i18n="spin_b"></b><span data-i18n="spin_s"></span></div></div>
+      <div class="extra" id="ex-heart"><div>🫶</div><div><b data-i18n="heart_b"></b><span data-i18n="heart_s"></span></div></div>
+      <div class="extra" id="ex-sprinkle"><div>🧂</div><div><b data-i18n="salt_b"></b><span data-i18n="salt_s"></span></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="label" data-i18n="lbl_reset"></div>
+    <div class="extra" id="ex-reset"><div>✊✊</div><div><b data-i18n="reset_b"></b><span data-i18n="reset_s"></span></div></div>
+    <div class="btns" style="margin-top:8px"><button class="btn ghost" id="reset2" data-i18n="reset_btn"></button></div>
+  </div>
+  <div class="section kbd-only" style="color:var(--faint);font-size:12px" data-i18n="keys_help"></div>
+</aside>
+
+<div class="stage-wrap">
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div id="hud">
+    <div class="pips" id="pips"></div>
+    <div class="hud-rec" id="recChip" hidden><span class="dot rec"></span><span id="recTxt">00:00</span></div>
+    <div class="toasts" id="toasts"></div>
+    <div class="prompt gone" id="prompt"><div class="pic" id="pIc"></div><div><div class="pt" id="pT"></div><div class="pd" id="pD"></div></div></div>
+  </div>
+</div>
+
+<aside class="card drawer closed" id="settings">
+  <button class="close" data-close="settings" data-i18n-title="collapse_s">✕</button>
+  <div class="eyebrow">Personalize</div>
+  <div class="section" style="margin-top:12px">
+    <div class="row">
+      <label class="field"><small>To</small><input type="text" id="toName" value="" placeholder="Their name" maxlength="40"></label>
+      <label class="field"><small>From</small><input type="text" id="fromName" value="" placeholder="Your name" maxlength="40"></label>
+    </div>
+  </div>
+  <div class="section">
+    <div class="label" data-i18n="lbl_card"></div>
+    <label class="field"><small data-i18n="sig_label"></small><input type="text" id="sigLine" maxlength="80"></label>
+    <div class="row" style="margin-top:8px">
+      <label class="field"><small data-i18n="font_label"></small><select id="sigFont">
+        <option value="serif" data-i18n="font_serif"></option>
+        <option value="script" data-i18n="font_script"></option>
+        <option value="hand" data-i18n="font_hand"></option>
+        <option value="elegant" data-i18n="font_elegant"></option>
+        <option value="sans" data-i18n="font_sans"></option>
+      </select></label>
+      <label class="field"><small data-i18n="color_label"></small><select id="sigColor">
+        <option value="#ebe6dc" data-i18n="color_ivory"></option>
+        <option value="#f1d6a0" data-i18n="color_gold"></option>
+        <option value="#f4b6c4" data-i18n="color_rose"></option>
+        <option value="#bfe3d0" data-i18n="color_mint"></option>
+      </select></label>
+    </div>
+    <div style="color:var(--faint);font-size:11px;margin-top:8px" data-i18n="sig_note"></div>
+  </div>
+  <div class="section">
+    <div class="label" data-i18n="lbl_photo"></div>
+    <div class="photos" id="photos"></div>
+    <div style="color:var(--faint);font-size:11px;margin-top:8px" data-i18n="local_note"></div>
+  </div>
+  <div class="section">
+    <div class="label" data-i18n="lbl_sound"></div>
+    <label class="filebtn">♪ <span id="musicName" data-i18n="music_pick"></span><input type="file" id="music" accept="audio/*"></label>
+    <div class="toggle"><span data-i18n="sfx"></span> <label class="switch"><input type="checkbox" id="sfx" checked><i></i></label></div>
+    <div class="toggle"><span data-i18n="show_label"></span> <label class="switch"><input type="checkbox" id="showLabel"><i></i></label></div>
+    <div class="toggle"><span data-i18n="show_hud"></span> <label class="switch"><input type="checkbox" id="showHud" checked><i></i></label></div>
+    <div class="toggle"><span data-i18n="rec_format"></span> <select id="recFormat"><option value="portrait" data-i18n="fmt_portrait"></option><option value="screen" data-i18n="fmt_screen"></option></select></div>
+  </div>
+  <div class="section btns">
+    <button class="btn" id="rec"></button>
+    <div id="dl"></div>
+    <button class="btn ghost" id="shareVid" hidden data-i18n="share_vid"></button>
+    <button class="btn gift" id="giftBtn" data-i18n="gift_btn"></button>
+    <div id="giftOut" hidden>
+      <input type="text" id="giftUrl" readonly>
+      <div style="color:var(--faint);font-size:11px;margin-top:6px" data-i18n="gift_note"></div>
+    </div>
+    <button class="btn ghost" id="reset" data-i18n="reset_btn"></button>
+  </div>
+  <div id="status"></div>
+</aside>
+<video id="cam" playsinline muted></video>
+<div class="veil hide" id="welcome"><div class="box">
+  <div class="gift-ic">🎁</div><h2 id="wTitle"></h2><p id="wSub"></p>
+  <button class="btn" id="wOpen"></button>
+</div></div>
+<div class="cta" id="cta" hidden><button class="btn gift" id="ctaMake"></button><button class="btn ghost" id="ctaAgain"></button></div>
+
+<script type="module">
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+// ---------- layout: follows the screen (portrait on a phone, landscape on a computer) ----------
+// Portrait at 1080x1920 is the recording format; its text stays inside the IG/TikTok safe zones.
+let W, H, CAM, SIG_X, SIG_Y, GL, BASE_TEXT_Y, PHOTO_Y, LANDSCAPE = false;
+const stage = document.getElementById("stage");
+const ctx = stage.getContext("2d");
+const params = new URLSearchParams(location.search);
+// test hooks (?selftest, ?seek) only on this computer, never on the published page
+const LOCAL = ["127.0.0.1", "localhost"].includes(location.hostname);
+if (!LOCAL) { params.delete("selftest"); params.delete("seek"); }
+const DEMO = params.has("demo") || params.has("selftest");
+const $ = id => document.getElementById(id);
+
+// ---------- languages (English by default; the choice is remembered) ----------
+const I18N = {
+  en: {
+    dock_guide: "☰ How to play", dock_settings: "⚙ Customize & record", dock_fs: "⛶ Full screen",
+    collapse_g: "Collapse (G)", collapse_s: "Collapse (S)",
+    sub: "A gesture Christmas card · unwrap it with your hands in front of the camera",
+    cam_off: "Camera off", cam_on: "Camera on", hands: n => `${n} hand${n === 1 ? "" : "s"}`,
+    pose: { open: "open", fist: "fist", pinch: "pinch", point: "point", salt: "salt", other: "…" },
+    lbl_steps: "Steps", lbl_free: "Play anytime", lbl_reset: "Reset",
+    gift_b: "Make a fist, hold it, then open", gift_s: "Gifts keep falling for as long as your hand stays open, right where your hand is. Each one fades after 15 s",
+    trail_b: "Trace with your fingertip", trail_s: "It leaves a trail of starlight. Touch an ornament and it lights up and chimes",
+    spin_b: "Wave an open hand left or right", spin_s: "Spins the tree",
+    heart_b: "Make a heart with both hands", heart_s: "Index tips together, thumb tips together. The heart appears right where you make it",
+    salt_b: "Sprinkle it like salt", salt_s: "Rub your thumb back and forth across your fingertips and gold stardust falls. At the starry-sky step, a quick rub lights the sky",
+    reset_b: "Hold two fists for 2 s", reset_s: "Back to step one; gifts are cleared too",
+    reset_btn: "↺ Reset card",
+    keys_help: 'Gesture not working? Press <span class="kbd">Space</span> for the next step · <span class="kbd">R</span> reset · <span class="kbd">G</span> <span class="kbd">S</span> open/close the panels · <span class="kbd">Esc</span> close both',
+    lbl_card: "Card text", sig_label: "Line under the camera", font_label: "Font", color_label: "Colour",
+    font_serif: "Classic serif", font_script: "Script", font_hand: "Handwritten", font_elegant: "Elegant italic", font_sans: "Modern sans",
+    color_ivory: "Ivory", color_gold: "Gold", color_rose: "Rose", color_mint: "Mint",
+    sig_note: "Tip: click the line on the card to edit it. It follows To / From until you change it yourself.",
+    sig_default: (to, from) => `To ${to}, with love from ${from}.`,
+    lbl_photo: "Photo & message", local_note: "Read only in your browser, never uploaded",
+    photo_n: i => `Photo ${i}`, photo_pick: i => `Choose photo ${i}`,
+    lbl_sound: "Sound", music_pick: "Choose background music (optional)", sfx: "Interaction sounds",
+    show_label: "Burn step captions into the video", show_hud: "Game-style hints",
+    rec_format: "Recording frame", fmt_portrait: "Vertical 9:16 (for posting)", fmt_screen: "Match screen",
+    rec_start: "● Start recording", rec_stop: "■ Stop recording",
+    share_vid: "↗ Share video", gift_btn: "🎁 Send as a gift link",
+    gift_note: "Your names, line, font and message travel in the link. Photos stay on this device.",
+    gift_copied: "Link copied, paste it to a friend", share_title: "A Christmas card for you",
+    share_text: (to, from) => `${from} made you a Christmas card you open with your hands 🎄`,
+    w_title: from => `${from} sent you a Christmas card`, w_sub: "Turn on your camera and unwrap it with your hands.",
+    w_open: "Open my card ✨", cta_make: "🎁 Make one for a friend", cta_again: "↺ Play again",
+    recorded: (url, ext) => `Done · <a href="${url}" download="xmas-card.${ext}">Download xmas-card.${ext}</a>`,
+    st_loading: "Loading…", st_model: "Loading the hand-tracking model…",
+    st_ready: "Ready. Bring your hands together, then pull them apart to start.",
+    st_err: m => `Couldn't open the camera or the hand model: ${m}\nYou can press Space to step through.`,
+    st_demo: "Demo mode: playing by itself.", cam_demo: "(Demo mode: your camera goes here)", cam_wait: "Waiting for camera…",
+    steps: [
+      ["Hands together, then pull apart", "Particles follow your hands and spiral into a tree"],
+      ["Guide the light to the treetop", "Use your index finger to light the star"],
+      ["Sprinkle stars like salt", "Rub your thumb across your fingertips to light the sky"],
+      ["Close one hand, then open it wide", "Untie the bow and see the photo inside"],
+      ["Open both hands", "A burst of snow, the end"],
+    ],
+    l_reset: p => `Hold both fists · resetting ${p}%`, l_rain: "Gifts are falling · close your hand to stop",
+    l_gift_ready: "Now open your hand and gifts will fall",
+    l_idle: "Hands together, then pull apart", l_auto: "Particles gathering into a tree",
+    l_asm: p => `Keep pulling apart · ${p}%`, l_tree: "Guide the light to the treetop", l_star: "The star is lit",
+    l_salt: "Sprinkle like salt: rub thumb over fingertips", l_sky: "A sky full of stars",
+    l_release: "Close your hand to put the photo back", l_turn: "Turning to the next one",
+    l_pull: p => `Open wider · ${p}%`, l_one: "One hand pinched, now the other",
+    l_bow: "Close one hand, then open it wide · untie the bow", l_final: "Open both hands · snow burst",
+    tips: [
+      "Start with your palms close, then pull apart slowly like an accordion",
+      "Point with only your index finger and aim the tip at the ring on the treetop",
+      "Bunch your four fingertips and rub your thumb across them two or three times, a little bigger is fine",
+      "Bunch your fingertips together (or make a fist), then spread your fingers wide like a burst",
+      "Open both hands, palms toward the camera",
+    ],
+    tip: "Tip: ", skip_touch: " · tap here to skip", skip_keys: " · tap here or press Space to skip",
+    t_new: "New", t_reset: "Reset, starting over",
+    found: { "ex-gift": "Gift shower", "ex-trail": "Fingertip starlight", "ex-spin": "Spin the tree", "ex-heart": "Heart firework", "ex-sprinkle": "Stardust" },
+  },
+  zh: {
+    dock_guide: "☰ 玩法", dock_settings: "⚙ 设置与录制", dock_fs: "⛶ 全屏",
+    collapse_g: "收起 (G)", collapse_s: "收起 (S)",
+    sub: "手势圣诞贺卡 · 对着镜头做手势就能拆开它",
+    cam_off: "摄像头未开", cam_on: "摄像头已开", hands: n => `${n} 只手`,
+    pose: { open: "张开", fist: "握拳", pinch: "捏合", point: "指向", salt: "撒盐", other: "…" },
+    lbl_steps: "步骤", lbl_free: "随时可玩", lbl_reset: "重置",
+    gift_b: "握拳停一下，再张开", gift_s: "手张开多久，礼物就一直掉多久，手移到哪掉到哪；每个 15 秒后消失",
+    trail_b: "指尖划过 · 留下星光", trail_s: "碰到树上的彩球，会亮一下、响一声",
+    spin_b: "张开手左右挥", spin_s: "转动圣诞树",
+    heart_b: "双手比心", heart_s: "两手食指尖碰尖、拇指尖碰尖，爱心就在你比心的位置出现",
+    salt_b: "像撒盐一样搓指尖", salt_s: "大拇指在四根手指尖上来回搓，金色星光就从指尖往下落；在「满天星」那一步，搓一下就能点亮",
+    reset_b: "双手握拳 2 秒", reset_s: "回到第一步，礼物也清空",
+    reset_btn: "↺ 重置贺卡",
+    keys_help: '手势不灵时按 <span class="kbd">空格</span> 走下一步 · <span class="kbd">R</span> 重置 · <span class="kbd">G</span> <span class="kbd">S</span> 打开/收起两侧 · <span class="kbd">Esc</span> 全部收起',
+    lbl_card: "贺卡文字", sig_label: "摄像头下方的那行字", font_label: "字体", color_label: "颜色",
+    font_serif: "经典衬线", font_script: "花体", font_hand: "手写", font_elegant: "优雅斜体", font_sans: "现代无衬线",
+    color_ivory: "象牙白", color_gold: "金色", color_rose: "玫瑰粉", color_mint: "薄荷绿",
+    sig_note: "也可以直接点贺卡上那行字来改。你没改过的话，它会跟着 To / From 自动变。",
+    sig_default: (to, from) => `To ${to}, with love from ${from}.`,
+    lbl_photo: "照片与寄语", local_note: "只在你的浏览器里读取，不会上传",
+    photo_n: i => `照片 ${i}`, photo_pick: i => `选择照片 ${i}`,
+    lbl_sound: "声音", music_pick: "选择背景音乐（可选）", sfx: "互动音效",
+    show_label: "把步骤字幕录进视频", show_hud: "游戏式操作提示",
+    rec_format: "录制画面", fmt_portrait: "竖屏 9:16（发帖用）", fmt_screen: "跟随屏幕",
+    rec_start: "● 开始录制", rec_stop: "■ 停止录制",
+    share_vid: "↗ 分享视频", gift_btn: "🎁 生成礼物链接发给朋友",
+    gift_note: "名字、那行字、字体和寄语都在链接里。照片只留在你这台设备上。",
+    gift_copied: "链接已复制，粘贴发给朋友吧", share_title: "给你的圣诞贺卡",
+    share_text: (to, from) => `${from} 给你做了一张用手势拆开的圣诞贺卡 🎄`,
+    w_title: from => `${from} 给你寄了一张圣诞贺卡`, w_sub: "打开摄像头，用双手把它拆开。",
+    w_open: "打开我的贺卡 ✨", cta_make: "🎁 也给朋友做一张", cta_again: "↺ 再玩一次",
+    recorded: (url, ext) => `录好了 · <a href="${url}" download="xmas-card.${ext}">下载 xmas-card.${ext}</a>`,
+    st_loading: "正在加载…", st_model: "正在加载手势模型…",
+    st_ready: "准备好了。双手合拢，再往两边拉开就开始。",
+    st_err: m => `摄像头或手势模型没打开：${m}\n可以按空格键逐步演示。`,
+    st_demo: "演示模式：自动播放。", cam_demo: "（演示模式：这里是摄像头画面）", cam_wait: "等待摄像头…",
+    steps: [
+      ["双手合拢，再向两边拉开", "粒子跟着你的手，螺旋聚成圣诞树"],
+      ["用食指把光点引到树顶", "点燃树顶，变成星星"],
+      ["像撒盐一样撒星星", "大拇指在指尖上来回搓，点亮满天星"],
+      ["一只手先合拢，再用力张开", "拆开蝴蝶结，看藏在里面的照片"],
+      ["双手张开", "雪花扑面，结束"],
+    ],
+    l_reset: p => `保持握拳，重置中 ${p}%`, l_rain: "礼物掉下来了 · 手合上就停",
+    l_gift_ready: "好，张开手，礼物就会掉下来",
+    l_idle: "双手合拢，再向两边拉开", l_auto: "粒子正在聚成圣诞树",
+    l_asm: p => `继续往两边拉开 · ${p}%`, l_tree: "用食指把光点引到树顶", l_star: "树顶点亮了",
+    l_salt: "像撒盐一样，拇指来回搓指尖", l_sky: "满天星",
+    l_release: "手合上 · 收回照片", l_turn: "自动转向下一张",
+    l_pull: p => `再张大一点 · ${p}%`, l_one: "捏住一只了，另一只手也捏住",
+    l_bow: "一只手先合拢，再用力张开 · 拆开蝴蝶结", l_final: "双手张开 · 雪花扑面",
+    tips: [
+      "手掌先贴近，再像拉手风琴一样慢慢拉开",
+      "只伸直食指，其他手指收起，指尖对准树顶的光圈",
+      "四根手指尖并拢，大拇指贴着它们左右来回搓两三下，动作可以稍微大一点",
+      "五指先捏拢（或握拳），再像放烟花一样一下子张开",
+      "两只手都张开，手心朝镜头",
+    ],
+    tip: "小提示：", skip_touch: " · 点这里跳过", skip_keys: " · 点这里或按空格跳过",
+    t_new: "新玩法", t_reset: "已重置，从头开始",
+    found: { "ex-gift": "礼物雨", "ex-trail": "指尖星光", "ex-spin": "转动圣诞树", "ex-heart": "比心烟花", "ex-sprinkle": "撒星星" },
+  },
+};
+let LANG = (() => { try { return localStorage.getItem("xmas.lang"); } catch { return null; } })();
+if (params.has("lang")) LANG = params.get("lang");
+if (!I18N[LANG]) LANG = "en";
+const T = (k, ...a) => { const v = I18N[LANG][k] ?? I18N.en[k]; return typeof v === "function" ? v(...a) : v; };
+const langHooks = [];                       // re-render bits of UI that are built in JS
+function applyLang(l) {
+  if (l) { LANG = l; try { localStorage.setItem("xmas.lang", l); } catch {} }
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.innerHTML = T(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = T(el.dataset.i18nTitle); });
+  document.querySelectorAll("#langBtn button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+  langHooks.forEach(f => f());
+}
+document.querySelectorAll("#langBtn button").forEach(b => b.onclick = () => applyLang(b.dataset.lang));
+const COARSE = matchMedia("(pointer: coarse)").matches;          // phones / tablets
+const Q = COARSE ? 0.7 : 1;                                       // 3D render scale (lighter on phones)
+function computeLayout(vw, vh, forcePortrait) {
+  LANDSCAPE = !forcePortrait && vw > vh * 1.05;
+  if (!LANDSCAPE) {
+    W = 1080; H = forcePortrait ? 1920 : Math.round(Math.min(2340, Math.max(1700, 1080 * vh / vw)));
+    CAM = { x: 60, y: Math.round(H * 0.13), w: 960, h: Math.round(H * 0.193) };
+    SIG_X = W / 2; SIG_Y = CAM.y + CAM.h + 50;
+    GL = { x: 0, y: SIG_Y + 20 }; GL.w = W; GL.h = H - GL.y;
+  } else {
+    H = 1080; W = Math.round(Math.min(2560, Math.max(1440, 1080 * vw / vh)));
+    const cw = Math.round(Math.min(W * 0.36, 820));
+    CAM = { x: 80, y: 150, w: cw, h: Math.round(Math.min(cw * 0.75, 640)) };
+    SIG_X = CAM.x + CAM.w / 2; SIG_Y = CAM.y + CAM.h + 70;
+    GL = { x: CAM.x + CAM.w + 20, y: 0, h: H }; GL.w = W - GL.x;
+  }
+  BASE_TEXT_Y = GL.y + Math.round(GL.h * 0.6016);
+  PHOTO_Y = GL.y + Math.round(GL.h * 0.317);
+}
+computeLayout(innerWidth, innerHeight, params.has("portrait") || params.has("selftest"));
+
+// ---------- three.js scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+// aim at the middle of the tree + ground text (y -0.6 .. 5.1) so the tree sits centred on screen
+const CAM_Y = 2.2;
+camera.position.set(0, CAM_Y, 15); camera.lookAt(0, CAM_Y, 0);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.45, 0.18));
+composer.addPass(new OutputPass());
+function applyLayout() {
+  stage.width = W; stage.height = H;
+  renderer.setSize(Math.round(GL.w * Q), Math.round(GL.h * Q), false);
+  composer.setSize(Math.round(GL.w * Q), Math.round(GL.h * Q));
+  camera.aspect = GL.w / GL.h; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  // place 2D text by where the 3D scene really is: the ground line under the tree, photo at mid-tree
+  const py = y => GL.y + Math.round((1 - new THREE.Vector3(0, y, 0).project(camera).y) / 2 * GL.h);
+  BASE_TEXT_Y = py(-0.62); PHOTO_Y = py(2.6);
+  const a = document.getElementById("ambient");
+  if (a) { a.width = LANDSCAPE ? 64 : 36; a.height = LANDSCAPE ? 36 : 64; }
+}
+applyLayout();
+let layoutLock = false;                       // true while recording in a fixed format
+function relayout() {
+  if (layoutLock || params.has("selftest") || params.has("portrait")) return;
+  const w0 = W, h0 = H; computeLayout(innerWidth, innerHeight, false);
+  if (W !== w0 || H !== h0) applyLayout();
+}
+let relayoutTimer = 0;
+addEventListener("resize", () => { clearTimeout(relayoutTimer); relayoutTimer = setTimeout(relayout, 150); });
+
+function dotTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,.75)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+function starTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, "rgba(255,230,170,.9)"); gr.addColorStop(0.4, "rgba(255,210,140,.25)");
+  gr.addColorStop(1, "rgba(255,200,120,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.beginPath();
+  for (let j = 0; j < 10; j++) {
+    const r = j % 2 ? 22 : 54, a = j * Math.PI / 5;
+    g.lineTo(128 + r * Math.sin(a), 128 - r * Math.cos(a));
+  }
+  g.closePath(); g.fillStyle = "#fff1cf"; g.fill();
+  return new THREE.CanvasTexture(c);
+}
+const DOT = dotTexture();
+const pointsMat = (size, opacity = 1) => new THREE.PointsMaterial({
+  size, map: DOT, vertexColors: true, transparent: true, opacity,
+  blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+function pointCloud(n, size, opacity = 1) {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(g, pointsMat(size, opacity)); pts.frustumCulled = false;
+  return { g, pos, col, pts };
+}
+
+const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const TREE_H = 4.8, TREE_R = 1.85;
+
+// tree particles
+const N = 14000, G = 2200, O = 220;
+const tree = { h: new Float32Array(N), r: new Float32Array(N), th: new Float32Array(N),
+  sr: new Float32Array(N), sy: new Float32Array(N), delay: new Float32Array(N), base: new Float32Array(N * 3) };
+for (let i = 0; i < N; i++) {
+  let h = Math.pow(rand(), 1.15), r = (1 - h) * TREE_R * Math.sqrt(rand()), th = rand() * Math.PI * 2;
+  let c = [0.1, 0.4, 0.16].map(v => v * (0.7 + 0.8 * rand()));
+  if (i < G) { h = rand(); r = (1 - h) * TREE_R * 1.03; th = h * Math.PI * 2 * 5.5; c = [1.0, 0.8, 0.5]; }
+  else if (i < G + O) { r = (1 - h) * TREE_R * 0.96; c = rand() < 0.5 ? [1.6, 1.1, 0.4] : [1.6, 0.4, 0.55]; }
+  tree.h[i] = h; tree.r[i] = r; tree.th[i] = th;
+  const sx = (rand() * 2 - 1) * 4.2, sz = (rand() * 2 - 1) * 4.2;
+  tree.sr[i] = Math.hypot(sx, sz); tree.sy[i] = -0.8 + rand() * 9;
+  tree.delay[i] = h * 2.4 + rand() * 0.35;
+  tree.base.set(c, i * 3);
+}
+const flare = new Float32Array(O);               // ornament glow after a fingertip touches it
+const treeC = pointCloud(N, 0.06);
+const treeGroup = new THREE.Group(); treeGroup.add(treeC.pts); scene.add(treeGroup);
+
+// glitter mound under the tree
+{
+  const B = 1800, m = pointCloud(B, 0.05);
+  for (let i = 0; i < B; i++) {
+    const a = rand() * Math.PI * 2, r = TREE_R * 1.3 * Math.sqrt(rand());
+    m.pos.set([r * Math.cos(a), rand() * 0.12 * (1 - r / (TREE_R * 1.3)), r * Math.sin(a)], i * 3);
+    m.col.set(rand() < 0.6 ? [0.55, 0.38, 0.75] : [0.75, 0.45, 0.6], i * 3);
+  }
+  treeGroup.add(m.pts);
+}
+
+// top star
+const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTexture(), transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false }));
+star.scale.set(0.9, 0.9, 1); star.visible = false; scene.add(star);
+const STAR_TOP = new THREE.Vector3(0, TREE_H + 0.02, 0);
+
+// sky stars (light up from the top down, following the sweep)
+const SKY = 110, sky = pointCloud(SKY, 0.12), skyPh = [];
+for (let i = 0; i < SKY; i++) {
+  let x = (rand() * 2 - 1) * 4.3; const y = 0.2 + rand() * 6.8;
+  if (Math.abs(x) < 1.0 && y < 5) x += Math.sign(x || 1) * 1.2;
+  sky.pos.set([x, y, -1 - rand() * 2], i * 3); skyPh.push(rand() * 6.28, (6 - y) / 6 * 0.9 + rand() * 0.2);
+}
+scene.add(sky.pts);
+
+// gift boxes: any time, a fist that opens drops one from the hand; it lands on the ground
+// and fades after GIFT_LIFE seconds. Four box styles, a pool of GIFT_SLOTS boxes.
+const GIFT_STYLES = [
+  { w: 0.72, h: 0.58, c: [0.85, 0.16, 0.22], rib: [1.0, 0.8, 0.45] },
+  { w: 0.62, h: 0.72, c: [0.95, 0.75, 0.35], rib: [0.95, 0.3, 0.4] },
+  { w: 0.52, h: 0.44, c: [0.95, 0.45, 0.62], rib: [1.0, 0.9, 0.7] },
+  { w: 0.56, h: 0.5, c: [0.2, 0.55, 0.35], rib: [1.0, 0.8, 0.45] },
+];
+const GP = 420, GIFT_SLOTS = 36, GIFT_LIFE = 15;
+const giftTpl = new Float32Array(GIFT_STYLES.length * GP * 6);     // local x,y,z,r,g,b per style
+const gift = pointCloud(GIFT_SLOTS * GP, 0.045);
+const gifts = [];                                                  // { style, x, z, y0, t0, landed, spin }
+let giftNext = 0;
+GIFT_STYLES.forEach((b, gi) => {
+  for (let j = 0; j < GP; j++) {
+    const k = gi * GP + j, u = rand(), hw = b.w / 2;
+    let p, c;
+    if (u < 0.55) {                       // faces (dim)
+      const f = Math.floor(rand() * 5), a = (rand() * 2 - 1) * hw, d = rand() * b.h;
+      p = [[a, d, hw], [a, d, -hw], [hw, d, a], [-hw, d, a], [a, b.h, (rand() * 2 - 1) * hw]][f];
+      c = b.c.map(v => v * 0.85);
+    } else if (u < 0.82) {                // edges (bright)
+      const e = Math.floor(rand() * 8), s = (rand() * 2 - 1) * hw, sx = e & 1 ? hw : -hw, sz = e & 2 ? hw : -hw;
+      p = e < 4 ? [sx, rand() * b.h, sz] : [e & 1 ? s : sx, e & 2 ? b.h : 0, e & 1 ? sz : s];
+      c = b.c.map(v => v * 1.2);
+    } else {                              // ribbon cross on top and down the front
+      const s = (rand() * 2 - 1) * hw, f = rand();
+      p = f < 0.35 ? [s, b.h, 0] : f < 0.7 ? [0, b.h, s] : [0, rand() * b.h, hw];
+      c = b.rib.map(v => v * 1.4);
+    }
+    giftTpl.set([p[0], p[1], p[2], ...c], k * 6);
+  }
+});
+scene.add(gift.pts);
+function dropGift(x, y) {
+  const slot = giftNext; giftNext = (giftNext + 1) % GIFT_SLOTS;
+  gifts[slot] = { style: Math.floor(rand() * GIFT_STYLES.length), x: Math.max(-3.2, Math.min(3.2, x)),
+    z: 1.2 + rand() * 1.1, y0: Math.max(1.2, Math.min(6.5, y)), t0: now(), landed: false, spin: (rand() - 0.5) * 6 };
+}
+
+// bow (pink ribbon) in front of the tree
+const BOW_Y = TREE_H * 0.33, BOW_Z = TREE_R * (1 - 0.33) * 0.95;
+const BL = 700, BT = 160, bow = pointCloud(BL + 2 * BT, 0.045);
+bow.pts.position.set(0, BOW_Y, BOW_Z); scene.add(bow.pts);
+
+// fingertip cursors + sparkle trail
+const CURSOR_Z = 1.6;
+const cursorSprites = [0, 1].map(() => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color: 0xffe9c2, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.set(0.42, 0.42, 1); s.visible = false; scene.add(s); return s;
+});
+const TP = 1600, trail = pointCloud(TP, 0.07);
+const tv = new Float32Array(TP * 3), tlife = new Float32Array(TP), tmax = new Float32Array(TP), tbase = new Float32Array(TP * 3);
+let tNext = 0;
+const SPARK_COLORS = [[1, 0.85, 0.55], [1, 1, 1], [1, 0.55, 0.72], [0.75, 0.85, 1]];
+function emit(x, y, z, n, speed = 0.35) {
+  for (let i = 0; i < n; i++) {
+    const k = tNext; tNext = (tNext + 1) % TP;
+    trail.pos.set([x + (rand() - 0.5) * 0.08, y + (rand() - 0.5) * 0.08, z], k * 3);
+    tv.set([(rand() - 0.5) * speed, (rand() - 0.3) * speed, (rand() - 0.5) * speed * 0.5], k * 3);
+    tmax[k] = tlife[k] = 0.7 + rand() * 0.9;
+    tbase.set(SPARK_COLORS[Math.floor(rand() * SPARK_COLORS.length)], k * 3);
+  }
+}
+function emitFall(x, y, z, n) {     // gold glitter that drifts down (sprinkle gesture)
+  for (let i = 0; i < n; i++) {
+    const k = tNext; tNext = (tNext + 1) % TP;
+    trail.pos.set([x + (rand() - 0.5) * 0.12, y, z + (rand() - 0.5) * 0.2], k * 3);
+    tv.set([(rand() - 0.5) * 0.25, -0.5 - rand() * 0.9, (rand() - 0.5) * 0.1], k * 3);
+    tmax[k] = tlife[k] = 1.4 + rand() * 1.2;
+    tbase.set(rand() < 0.75 ? [1.3, 1.0, 0.55] : [1, 1, 1], k * 3);
+  }
+}
+scene.add(trail.pts);
+
+// heart firework
+const HP = 700, heart = pointCloud(HP, 0.07), heartBase = new Float32Array(HP * 2);
+for (let i = 0; i < HP; i++) {
+  const t = rand() * Math.PI * 2, j = 0.85 + rand() * 0.25;
+  heartBase.set([16 * Math.sin(t) ** 3 * 0.05 * j, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.05 * j], i * 2);
+}
+heart.pts.position.set(0, TREE_H * 0.62, 2.4); scene.add(heart.pts);
+
+// snow for the finale
+function flakeTexture() {         // six-armed snowflake with a soft glow
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(0.5, "rgba(220,235,255,.12)"); gr.addColorStop(1, "rgba(220,235,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = "#fff"; g.lineWidth = 5; g.lineCap = "round"; g.translate(64, 64);
+  for (let a = 0; a < 6; a++) {
+    g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -44);
+    g.moveTo(0, -26); g.lineTo(-12, -38); g.moveTo(0, -26); g.lineTo(12, -38); g.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+const SN = 520, snow = pointCloud(SN, 0.13, 0);
+snow.pts.material.map = flakeTexture();
+const snowV = new Float32Array(SN * 3);
+for (let i = 0; i < SN; i++) {
+  snow.pos.set([(rand() * 2 - 1) * 6, -1 + rand() * 8, -6 + rand() * 20], i * 3);
+  const b = 0.75 + 0.35 * rand(); snow.col.set([0.9 * b, 0.95 * b, 1.0 * b], i * 3);
+}
+scene.add(snow.pts);
+function snowBurst(cx, cy) {      // flakes fly out of the hands toward the viewer, then drift
+  for (let i = 0; i < SN; i++) {
+    const a = rand() * Math.PI * 2, r = rand() * 0.6;
+    snow.pos.set([cx + r * Math.cos(a), cy + r * Math.sin(a), 1 + rand() * 2], i * 3);
+    const sp = 2 + rand() * 6;
+    snowV.set([Math.cos(a) * sp * 0.6, Math.sin(a) * sp * 0.5 + 0.5, 1 + rand() * 2.5], i * 3);
+  }
+}
+
+// ---------- photos ----------
+const DEFAULT_CAPTIONS = ["Wishing you a merry Christmas."];
+const photos = DEFAULT_CAPTIONS.map(cap => ({ img: null, caption: cap }));
+// with no photo chosen (and always for gift-link recipients) the polaroid shows a small
+// illustrated card: a gold tree and "for <name>"
+const phCanvas = document.createElement("canvas"); phCanvas.width = phCanvas.height = 600;
+function placeholder() {
+  const g = phCanvas.getContext("2d"), gr = g.createRadialGradient(300, 260, 20, 300, 300, 430);
+  gr.addColorStop(0, "#7a2a3c"); gr.addColorStop(1, "#1d1426");
+  g.fillStyle = gr; g.fillRect(0, 0, 600, 600);
+  g.fillStyle = "rgba(255,240,215,.7)";
+  for (let k = 0; k < 40; k++) { const x = (k * 137) % 600, y = (k * 251) % 600; g.beginPath(); g.arc(x, y, 1 + (k % 3), 0, 7); g.fill(); }
+  const tg = g.createLinearGradient(0, 120, 0, 420); tg.addColorStop(0, "#fff0c8"); tg.addColorStop(1, "#c9964f");
+  g.fillStyle = tg;
+  for (const [y, w] of [[150, 70], [210, 115], [275, 160], [345, 205]]) {
+    g.beginPath(); g.moveTo(300, y - 55); g.lineTo(300 - w, y + 35); g.lineTo(300 + w, y + 35); g.closePath(); g.fill();
+  }
+  g.fillRect(285, 380, 30, 30);
+  g.fillStyle = "#fff6dd"; g.textAlign = "center"; g.font = "italic 44px Georgia, serif";
+  const to = ($("toName") && $("toName").value) || "you";
+  g.fillText(`for ${to}`.slice(0, 26), 300, 480);
+  return phCanvas;
+}
+photos.forEach((p, i) => { p.img = placeholder(i); });
+photos.forEach((p, i) => {
+  const row = document.createElement("div"); row.className = "photo";
+  row.innerHTML = `<label class="thumb">＋<input type="file" accept="image/*"></label>
+    <input type="text">`;
+  langHooks.push(() => { row.querySelector(".thumb").title = T("photo_pick", i + 1); if (!p.own) p.img = placeholder(i); });
+  $("toName").addEventListener("input", () => { if (!p.own) p.img = placeholder(i); });
+  const thumb = row.querySelector(".thumb"), file = row.querySelector("input[type=file]"), text = row.querySelector("input[type=text]");
+  p.input = text;
+  text.value = p.caption;
+  file.onchange = () => {
+    const f = file.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { p.img = im; p.own = true; thumb.style.backgroundImage = `url(${url})`; thumb.firstChild.textContent = ""; };
+    im.src = url;
+  };
+  text.oninput = () => { p.caption = text.value; };
+  $("photos").appendChild(row);
+});
+
+// ---------- sound (synthesised bells; also routed into the recording) ----------
+let actx = null, master = null, adest = null, audioEl = null;
+function ensureAudio() {
+  if (actx) return;
+  actx = new AudioContext(); master = actx.createGain(); master.gain.value = 0.8;
+  adest = actx.createMediaStreamDestination(); master.connect(actx.destination); master.connect(adest);
+}
+addEventListener("pointerdown", ensureAudio); addEventListener("keydown", ensureAudio);
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
+function bell(freq, delay = 0, gain = 0.12, dur = 1.6) {
+  if (!actx || !$("sfx").checked) return;
+  const t = actx.currentTime + delay, g = actx.createGain(), o = actx.createOscillator(), o2 = actx.createOscillator(), g2 = actx.createGain();
+  o.frequency.value = freq; o2.frequency.value = freq * 2.76; g2.gain.value = 0.22;
+  o.connect(g); o2.connect(g2).connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.start(t); o2.start(t); o.stop(t + dur); o2.stop(t + dur);
+}
+function thump(delay = 0) {
+  if (!actx || !$("sfx").checked) return;
+  const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.18);
+  g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  o.connect(g).connect(master); o.start(t); o.stop(t + 0.3);
+}
+const shimmer = (n = 9, step = 0.07, g = 0.07) => { for (let i = 0; i < n; i++) bell(NOTES[(n - 1 - i) % NOTES.length], i * step, g, 1.8); };
+
+// ---------- state machine ----------
+// idle -> assemble -> tree -> star -> starDone -> sky -> giftsWait -> gifts -> bow (x3) -> final -> finale
+const S = {};
+const SEEK = params.has("seek") ? parseFloat(params.get("seek")) : null;
+let simT = SEEK !== null || params.has("selftest") ? 0 : null;
+const now = () => simT ?? performance.now() / 1000;
+const newHand = () => ({ bowArmT: -10, sprT: -1, sprChime: 0, rub: [], salt: 0, pose: "other", cand: "other", n: 0, fistT: -1, fx: 0, fy: 0, still: true, rainT: -1, lastDrop: -10, ys: [] });
+const handState = { L: newHand(), R: newHand() };
+function reset() {
+  Object.assign(S, { phase: "idle", t0: -1, starT: -1, starFrom: null, starDur: 1, skyT: -1, pull: 0, pullTarget: 0,
+    photoOpen: false, openT: 0, closeT: -1, photoIdx: 0, spin: 0, spinFrom: 0, spinT: -1, finaleT: -1,
+    userSpin: 0, spinVel: 0, heartT: -10, cursors: [], asm: 0, asmTarget: 0, asmAuto: false, swirl: 0, swirlA: 0,
+    d0: 0, resetProg: 0, heartPos: null, sweepArmed: false, giftReadyT: -1 });
+  handState.L.rainT = handState.R.rainT = -1;
+  star.visible = false; snow.pts.material.opacity = 0; tlife.fill(0); flare.fill(0); gifts.length = 0;
+}
+reset();
+function fullReset() { reset(); [7, 4, 0].forEach((n, i) => bell(NOTES[n], i * 0.08, 0.08, 1.2)); flash("ex-reset"); }
+// virtual assembly clock: while assembling it follows how far apart the hands are
+const ASM_LEN = 4.3;
+const taOf = t => S.phase === "idle" ? -1 : S.phase === "assemble" ? S.asm * ASM_LEN : t - S.t0;
+const spinning = t => S.spinT > 0 && t - S.spinT < 1.2;
+function advance(ev) {          // ev: point | sweep | pullOpen | release | open | key
+  const t = now(), p = S.phase, k = ev === "key";
+  if (p === "idle" && k) { S.phase = "assemble"; S.asmAuto = true; shimmer(6, 0.35, 0.05); return true; }
+  if (p === "tree" && (ev === "point" || k)) {
+    S.phase = "star"; S.starT = t;
+    if (k) { S.starFrom = new THREE.Vector3(-2.6, 1.2, 1); S.starDur = 1; }
+    else { S.starFrom = S.cursors[0] ? S.cursors[0].w.clone() : STAR_TOP.clone(); S.starDur = 0.35; }
+    return true;
+  }
+  if (p === "starDone" && (ev === "sweep" || k)) { S.phase = "sky"; S.skyT = t; shimmer(); return true; }
+  if (p === "bow" && !S.photoOpen && !spinning(t) && (ev === "pullOpen" || k)) {
+    S.photoOpen = true; S.openT = t; S.pull = S.pullTarget = 1; shimmer(5, 0.05, 0.08); return true;
+  }
+  if (p === "bow" && S.photoOpen && (ev === "release" || k) && t - S.openT > 1.5) {
+    S.photoOpen = false; S.closeT = t; S.pullTarget = 0; S.photoIdx++;
+    S.spinFrom = S.spin; S.spinT = t;
+    if (S.photoIdx >= photos.length) S.phase = "final";
+    return true;
+  }
+  if (p === "final" && t - S.closeT > 1 && (ev === "open" || k)) {
+    S.phase = "finale"; S.finaleT = t;
+    const hc = S.cursors.length ? S.cursors.reduce((a, c) => a.add(c.w), new THREE.Vector3()).divideScalar(S.cursors.length) : new THREE.Vector3(0, TREE_H * 0.55, 0);
+    snowBurst(hc.x, hc.y);
+    [0, 4, 7].forEach((n, i) => bell(NOTES[n] / 2, i * 0.12, 0.1, 3.5)); return true;
+  }
+  return false;
+}
+const STEPS = [
+  { ic: "🤲", phases: ["idle", "assemble"] },
+  { ic: "☝️", phases: ["tree", "star"] },
+  { ic: "🧂", phases: ["starDone", "sky"] },
+  { ic: "✊", phases: ["bow"] },
+  { ic: "🖐", phases: ["final", "finale"] },
+];
+let shownStep = -1;
+function renderSteps() {
+  $("steps").innerHTML = STEPS.map((s, i) => { const [tt, dd] = T("steps")[i];
+    return `<li class="step" id="st${i}"><div class="ic">${s.ic}</div><div><div class="t">${tt}</div><div class="d">${dd}</div></div></li>`; }).join("");
+  shownStep = -1;
+}
+langHooks.push(renderSteps); renderSteps();
+function syncSteps() {
+  const cur = S.phase === "finale" ? STEPS.length : STEPS.findIndex(s => s.phases.includes(S.phase));
+  if (cur === shownStep) return; shownStep = cur;
+  STEPS.forEach((_, i) => { $("st" + i).className = "step" + (i < cur ? " done" : i === cur ? " now" : ""); });
+}
+function label() {
+  const t = now(), n = photos.length, i = Math.min(S.photoIdx + 1, n), cnt = n > 1 ? ` (${i}/${n})` : "";
+  if (S.resetProg > 0.05) return `✊✊  ${T("l_reset", Math.round(S.resetProg * 100))}`;
+  if (handState.L.rainT > 0 || handState.R.rainT > 0) return `🎁  ${T("l_rain")}`;
+  if (t - S.giftReadyT < 0.15) return `✊  ${T("l_gift_ready")}`;
+  switch (S.phase) {
+    case "idle": return `🤲  ${T("l_idle")}`;
+    case "assemble": return S.asmAuto ? `✨  ${T("l_auto")}` : `🤲  ${T("l_asm", Math.round(S.asm * 100))}`;
+    case "tree": return `☝️  ${T("l_tree")}`;
+    case "star": return `⭐  ${T("l_star")}`;
+    case "starDone": return `🧂  ${T("l_salt")}`;
+    case "sky": return `✨  ${T("l_sky")}`;
+    case "bow":
+      if (S.photoOpen) return `🤲  ${T("l_release")}`;
+      if (spinning(t)) return `↻  ${T("l_turn")}`;
+      if (S.pull > 0.05) return `🎀  ${T("l_pull", Math.round(Math.min(1, S.pullTarget / 0.9) * 100))}`;
+      return `✊  ${T("l_bow")}${cnt}`;
+    case "final": return `🖐  ${T("l_final")}`;
+    case "finale": return "Wrapped in Starlight";
+  }
+}
+$("reset").onclick = fullReset; $("reset2").onclick = fullReset;
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); advance("key"); }
+  if (e.code === "KeyR") fullReset();
+  if (e.code === "KeyG") toggleDrawer("guide");
+  if (e.code === "KeyS") toggleDrawer("settings");
+  if (e.code === "KeyF") toggleFs();
+  if (e.code === "Escape") { toggleDrawer("guide", false); toggleDrawer("settings", false); }
+});
+
+// ---------- side drawers (collapsed by default, remembered) ----------
+const DOCK = { guide: "openGuide", settings: "openSettings" };
+function toggleDrawer(id, open) {
+  const el = $(id), isOpen = open ?? el.classList.contains("closed");
+  el.classList.toggle("closed", !isOpen); $(DOCK[id]).classList.toggle("away", isOpen);
+  try { localStorage.setItem("xmas.drawer." + id, isOpen ? "1" : "0"); } catch {}
+}
+$("openGuide").onclick = () => toggleDrawer("guide", true);
+$("openSettings").onclick = () => toggleDrawer("settings", true);
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => toggleDrawer(b.dataset.close, false));
+for (const id of ["guide", "settings"]) { let v = null; try { v = localStorage.getItem("xmas.drawer." + id); } catch {} if (v === "1") toggleDrawer(id, true); }
+// hide the cursor and the dock buttons when the mouse rests, like a video player
+let idleTimer = 0;
+const wake = () => { document.body.classList.remove("idle"); clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => document.body.classList.add("idle"), 2500); };
+addEventListener("pointermove", wake); addEventListener("pointerdown", wake); addEventListener("keydown", wake); wake();
+$("prompt").onclick = () => { if (hud.mode === "nudge") advance("key"); };
+// full screen (computers and Android; iPhone Safari has no page full screen, add it to the home screen instead)
+const fsOK = !!document.documentElement.requestFullscreen;
+$("fsBtn").hidden = !fsOK;
+function toggleFs() { if (!fsOK) return; document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+$("fsBtn").onclick = toggleFs;
+
+// ---------- game-style HUD: progress pips, one prompt that steps back once you get it ----------
+$("pips").innerHTML = STEPS.map((_, i) => `<span class="pip" id="pip${i}"></span>`).join("");
+const hud = { step: -2, stepT: 0, lab: "", labT: 0, mode: "" };
+const setText = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
+function updateHud() {
+  const tt = performance.now() / 1000, pr = $("prompt");
+  $("hud").hidden = !$("showHud").checked;
+  const cur = S.phase === "finale" ? STEPS.length : STEPS.findIndex(s => s.phases.includes(S.phase));
+  if (cur !== hud.step) {
+    STEPS.forEach((_, i) => { $("pip" + i).className = "pip" + (i < cur ? " done" : i === cur ? " now" : ""); });
+    if (cur > hud.step && hud.step >= 0 && hud.step < STEPS.length) {
+      const p = $("pip" + hud.step); void p.offsetWidth; p.classList.add("burst");
+    }
+    hud.step = cur; hud.stepT = tt;
+    pr.classList.remove("pop"); void pr.offsetWidth; pr.classList.add("pop");
+  }
+  let lab = label();
+  if (!DEMO && !hands) lab = "📷  " + statusEl.textContent.split("\n")[0];
+  if (lab !== hud.lab) { hud.lab = lab; hud.labT = tt; }
+  const [ic, ...rest] = lab.split("  ");
+  setText("pIc", rest.length ? ic : "✨"); setText("pT", rest.length ? rest.join("  ") : lab);
+  const waiting = ["idle", "tree", "starDone", "bow", "final"].includes(S.phase) && !S.photoOpen;
+  let mode = "compact";
+  if (cur >= STEPS.length) mode = "gone";
+  else if (tt - hud.stepT < 3.5) mode = "big";
+  else if (waiting && tt - hud.labT > 9 && (hands || DEMO)) mode = "nudge";
+  if (mode === "big") setText("pD", T("steps")[cur][1]);
+  if (mode === "nudge") setText("pD", T("tip") + T("tips")[cur] + T(COARSE ? "skip_touch" : "skip_keys"));
+  if (mode !== hud.mode) { pr.classList.remove("big", "compact", "nudge", "gone"); pr.classList.add(mode); hud.mode = mode; }
+}
+// first time you find a free-play gesture, a small "unlocked" toast drops in (once each)
+const FOUND = { "ex-gift": "🎁", "ex-trail": "✨", "ex-spin": "👋", "ex-heart": "🫶", "ex-sprinkle": "🧂" };
+const found = new Set();
+function toast(ic, txt, sub = "") {
+  if (simT !== null) return;
+  const el = document.createElement("div"); el.className = "toast";
+  el.innerHTML = `<i>${ic}</i><span>${sub ? `<small>${sub}</small> ` : ""}${txt}</span>`;
+  $("toasts").append(el); setTimeout(() => el.remove(), 3000);
+}
+
+// ---------- hand tracking ----------
+const video = $("cam"), statusEl = $("status");
+let hands = null, lastHands = [], camReady = false;
+const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const palmOf = lm => dist(lm[0], lm[9]) || 0.1;
+// One pose per hand per frame. During the bow step a pinch is checked before a fist,
+// elsewhere a fist wins (a curled pinch and a loose fist look alike).
+function pose(lm) {
+  const w = lm[0], palm = palmOf(lm);
+  const ext = (tip, pip) => dist(lm[tip], w) > dist(lm[pip], w) * 1.15;
+  const f = { index: ext(8, 6), middle: ext(12, 10), ring: ext(16, 14), pinky: ext(20, 18) };
+  const gap = dist(lm[4], lm[8]) / palm;
+  const curl = (dist(lm[8], w) + dist(lm[12], w) + dist(lm[16], w) + dist(lm[20], w)) / 4 / palm;
+  // open: at least three long fingers straight and the thumb away from the index tip.
+  // (Fingers do not need to be spread wide; a relaxed open hand counts.)
+  const nExt = [f.index, f.middle, f.ring, f.pinky].filter(Boolean).length;
+  if (nExt >= 3 && f.index && gap > 0.5 && dist(lm[8], lm[20]) / palm > 0.5) return "open";
+  // A fist tucks the index tip in near the palm; a pinch reaches it out to the thumb. The thumb
+  // lies on the curled index in a fist too, so the thumb-index gap alone can't tell them apart.
+  const isFist = curl < 1.15 && !f.index && !f.middle && dist(lm[8], w) / palm < 1.05;
+  // At the ribbon step a pinch wins over a fist: pinching with the other three fingers curled
+  // looks like a loose fist, but the index tip reaches out to meet the thumb tip.
+  const pinchy = gap < 0.42 && dist(lm[8], w) / palm > 1.0;     // a fist keeps the index tip within ~0.9 palm
+  if (S.phase === "bow" && pinchy) return "pinch";
+  if (isFist) return "fist";
+  if (gap < 0.35) return "pinch";
+  if (f.index && !f.middle && !f.ring && !f.pinky && lm[8].y < lm[6].y) return "point";
+  return "other";
+}
+// landmark (normalized, unmirrored video) -> pixel inside the 3D area, mirrored like the preview
+function tipToGL(p) {
+  return [clamp01((1 - p.x - 0.12) / 0.76) * GL.w, clamp01((p.y - 0.1) / 0.75) * GL.h];
+}
+const v3 = new THREE.Vector3();
+function glToWorld(px, py, z) {
+  v3.set(px / GL.w * 2 - 1, -(py / GL.h * 2 - 1), 0.5).unproject(camera).sub(camera.position).normalize();
+  const d = (z - camera.position.z) / v3.z;
+  return camera.position.clone().addScaledVector(v3, d);
+}
+function setCursors(list) {          // list of [px, py] in GL pixels
+  list.sort((a, b) => a[0] - b[0]);
+  S.cursors = list.map((p, i) => {
+    const prev = S.cursors.length === list.length ? S.cursors[i] : null;
+    const px = prev ? prev.px + (p[0] - prev.px) * 0.55 : p[0], py = prev ? prev.py + (p[1] - prev.py) * 0.55 : p[1];
+    return { px, py, w: glToWorld(px, py, CURSOR_Z), moved: prev ? Math.hypot(px - prev.px, py - prev.py) : 0 };
+  });
+}
+
+const hold = { open: 0, point: 0, pinch2: 0, release: 0, heart: 0 };
+let lastPinch2T = -10;
+let sweepHist = [], lastPresent = { t: -1, vy: 0, y: 0 }, pullD0 = null, spinX = null;
+let fistsSince = -1, fistStart = -1;
+function checkStarLight(t) {
+  if (S.phase !== "tree" || taOf(t) <= 3.8) return;
+  const [sx, sy] = toGL(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z);
+  if (S.cursors.some(c => Math.hypot(c.px - sx, c.py - sy) < 75)) advance("point");
+}
+function flash(id) {
+  const el = $(id); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 600);
+  if (FOUND[id] && !found.has(id)) { found.add(id); toast(FOUND[id], T("found")[id], T("t_new")); }
+  if (id === "ex-reset") toast("↺", T("t_reset"));
+}
+// salt sprinkle: the thumb tip rubs back and forth along the other four fingertips.
+// Track the thumb's position along the fingertip line (index tip -> pinky tip) relative to the
+// fingertip centre; rubbing = the thumb stays close to the tips and that position swings back
+// and forth (>= 2 direction changes, enough range) within the last 0.8 s.
+function saltUpdate(st, lm, t) {
+  const palm = palmOf(lm), tips = [8, 12, 16, 20];
+  const cx = tips.reduce((s, k) => s + lm[k].x, 0) / 4, cy = tips.reduce((s, k) => s + lm[k].y, 0) / 4;
+  let ax = lm[20].x - lm[8].x, ay = lm[20].y - lm[8].y; const al = Math.hypot(ax, ay) || 1e-6; ax /= al; ay /= al;
+  const near = Math.min(...tips.map(k => dist(lm[4], lm[k]))) / palm < 0.55;     // thumb on a fingertip
+  const u = ((lm[4].x - cx) * ax + (lm[4].y - cy) * ay) / palm;                   // along the fingertips
+  st.rub.push({ t, u, near }); st.rub = st.rub.filter(h => t - h.t < 0.8);
+  let turns = 0, dir = 0, lo = Infinity, hi = -Infinity, ref = st.rub[0].u;
+  for (const h of st.rub) {
+    lo = Math.min(lo, h.u); hi = Math.max(hi, h.u);
+    const d = h.u - ref;
+    if (Math.abs(d) > 0.05) { const s = Math.sign(d); if (dir && s !== dir) turns++; dir = s; ref = h.u; }
+  }
+  const nearShare = st.rub.filter(h => h.near).length / st.rub.length;
+  const rubbing = st.rub.length >= 6 && nearShare > 0.6 && turns >= 2 && hi - lo > 0.12;
+  st.salt = rubbing ? Math.min(1, st.salt + 0.25) : Math.max(0, st.salt - 0.08);     // short hold-over between rubs
+  if (st.salt <= 0) { st.sprT = -1; return false; }
+  if (st.sprT < 0) st.sprT = t;
+  const [px, py] = tipToGL({ x: (lm[4].x + cx) / 2, y: (lm[4].y + cy) / 2 }), w = glToWorld(px, py, CURSOR_Z);
+  emitFall(w.x, w.y, w.z, 3);
+  if (t - st.sprChime > 0.22) { st.sprChime = t; bell(NOTES[3 + Math.floor(rand() * 5)], 0, 0.025, 0.6); }
+  flash("ex-sprinkle");
+  if (S.phase === "starDone" && t - st.sprT > 0.4) advance("sweep");
+  return true;
+}
+function handleHands(list, t) {
+  lastHands = list;
+  // a hand that is rubbing salt counts as "salt", never as a fist or a pinch
+  // per-hand state slot: with two hands, the one further left in the frame is "L" (so two hands on
+  // the same half of the screen never share a slot); a single hand goes by which half it is on
+  const keys = list.length === 2 ? (list[0][9].x < list[1][9].x ? ["L", "R"] : ["R", "L"]) : list.map(lm => lm[9].x < 0.5 ? "L" : "R");
+  const poses = list.map((lm, i) => saltUpdate(handState[keys[i]], lm, t) ? "salt" : pose(lm));
+  const anyOpen = poses.includes("open"), bothOpen = poses.length === 2 && poses.every(p => p === "open");
+
+  hold.open = bothOpen ? hold.open + 1 : 0;
+  if (hold.open >= 4 && S.phase === "final") advance("open");
+
+  // fingertip cursors (index tips)
+  setCursors(list.map(lm => tipToGL(lm[8])));
+
+  // assemble: bring both hands together, then pull them apart. The tree forms as far as the
+  // hands have spread; hand speed adds extra swirl. Fists don't count (two fists = reset).
+  const noFist = !poses.includes("fist");
+  if (list.length === 2 && noFist && (S.phase === "idle" || (S.phase === "assemble" && !S.asmAuto))) {
+    const d = dist(list[0][9], list[1][9]);
+    if (S.phase === "idle" && d < 0.3) { S.phase = "assemble"; S.d0 = d; S.asm = S.asmTarget = 0; shimmer(4, 0.12, 0.05); }
+    else if (S.phase === "assemble") {
+      if (S.prevD !== undefined) S.swirl += Math.abs(d - S.prevD) * 6;
+      S.asmTarget = clamp01((d - S.d0) / 0.3);
+    }
+    S.prevD = d;
+  } else S.prevD = undefined;
+
+  // light the star: guide the fingertip light up to the top of the tree
+  checkStarLight(t);
+
+  // sweep down: per hand (sorted by x), the hand centre drops >= 0.1 of the frame within 0.6 s.
+  // A hand that leaves the bottom of the frame while moving down also counts.
+  if (list.length) {
+    const ys = list.map(lm => ({ x: lm[9].x, y: (lm[0].y + lm[9].y) / 2 })).sort((a, b) => a.x - b.x).map(p => p.y);
+    sweepHist.push({ t, ys }); sweepHist = sweepHist.filter(h => t - h.t < 0.6);
+    let drop = 0, vy = 0;
+    for (const h of sweepHist) if (h.ys.length === ys.length)
+      for (let i = 0; i < ys.length; i++) {
+        drop = Math.max(drop, ys[i] - h.ys[i]);
+        if (t - h.t > 0.08 && t - h.t < 0.25) vy = Math.max(vy, (ys[i] - h.ys[i]) / (t - h.t));
+      }
+    lastPresent = { t, vy, y: Math.max(...ys) };
+    if (S.phase === "starDone" && Math.min(...ys) < 0.42) S.sweepArmed = true;     // hands raised first
+    if (S.phase === "starDone" && S.sweepArmed && drop > 0.15) { advance("sweep"); sweepHist = []; }
+  } else {
+    if (S.phase === "starDone" && S.sweepArmed && t - lastPresent.t < 0.4 && lastPresent.vy > 0.35 && lastPresent.y > 0.45) advance("sweep");
+    sweepHist = [];
+  }
+
+  // two fists held for 2 s: reset
+  const bothFist = list.length === 2 && poses.every(p => p === "fist");
+  if (bothFist) {
+    if (fistsSince < 0) fistsSince = t;
+    S.resetProg = clamp01((t - fistsSince) / 2);
+    if (S.resetProg >= 1) { fullReset(); fistsSince = -1; fistStart = -1; return; }
+  } else { fistsSince = -1; S.resetProg = 0; }
+
+  // any time: hold a steady fist (0.2-1.5 s), then open it -> gifts keep raining from that hand
+  // for as long as it stays open (up to 8 s), one every 0.35 s, following the hand.
+  // Poses are debounced per hand (3 frames) and a fist that moves around (a waving hand that
+  // blurs into a fist for a frame) does not count, so waving no longer drops gifts.
+  const seen = new Set();
+  const bowWaiting = S.phase === "bow" && !S.photoOpen && !spinning(t);
+  let bowArmed = false, bowO = 0;
+  list.forEach((lm, i) => {
+    const key = keys[i], st = handState[key]; seen.add(key);
+    const raw = poses[i];
+    st.ys.push({ t, y: lm[0].y }); st.ys = st.ys.filter(h => t - h.t < 1.0);
+    const yRange = Math.max(...st.ys.map(h => h.y)) - Math.min(...st.ys.map(h => h.y));   // waving = big range
+    if (raw === st.cand) st.n++; else { st.cand = raw; st.n = 1; }
+    if (st.n >= 3 && st.pose !== st.cand) {
+      const prev = st.pose; st.pose = st.cand;
+      if (st.pose === "fist") { st.fistT = t; st.fx = lm[0].x; st.fy = lm[0].y; st.still = true; }
+      // opening a fist passes through a few in-between frames ("other"), so remember the fist for
+      // 0.7 s after it ends instead of requiring fist -> open back to back
+      if (prev === "fist") { st.fistEndT = t; st.fistOk = st.still && yRange < 0.12 && t - st.fistT >= 0.3 && t - st.fistT < 4; }
+      // (at the ribbon step a closed hand that opens unties the bow instead of dropping gifts)
+      if (st.pose === "open" && st.fistOk && t - st.fistEndT < 0.7 && fistsSince < 0 && !bowWaiting) {
+        st.fistOk = false;
+        // gift shower removed (2026-12-18)
+      }
+    }
+    if (st.pose === "fist" && Math.hypot(lm[0].x - st.fx, lm[0].y - st.fy) > 0.06) st.still = false;
+    if (st.pose === "fist" && st.still && yRange < 0.12 && t - st.fistT >= 0.3 && t - st.fistT < 4 && false) S.giftReadyT = t;   // gift shower removed
+    // ribbon: one hand closes (fist, pinch or fingers curled in), then opens wide -> the bow unties.
+    // The bow loosens as the hand opens; a closed hand stays "armed" for 1.2 s.
+    if (bowWaiting) {
+      const curl = [8, 12, 16, 20].reduce((s, k) => s + dist(lm[k], lm[0]), 0) / 4 / palmOf(lm);
+      const o = clamp01((curl - 1.0) / 0.7);
+      if (o < 0.25 || st.pose === "fist" || st.pose === "pinch") st.bowArmT = t;
+      if (t - st.bowArmT < 1.2) { bowArmed = true; bowO = Math.max(bowO, o); }
+      if (st.pose === "open" && t - st.bowArmT < 1.2 && advance("pullOpen")) { st.bowArmT = -10; st.fistOk = false; }
+    }
+    if (st.rainT > 0 && (st.pose !== "open" || t - st.rainT > 8)) st.rainT = -1;
+    if (st.rainT > 0 && t - st.lastDrop > 0.35) {
+      st.lastDrop = t;
+      const [px, py] = tipToGL(lm[9]), w = glToWorld(px, py, CURSOR_Z);
+      dropGift(w.x + (rand() - 0.5) * 0.4, w.y); bell(NOTES[1 + Math.floor(rand() * 4)], 0, 0.04, 0.5);
+    }
+  });
+  for (const key of ["L", "R"]) if (!seen.has(key)) Object.assign(handState[key], { pose: "other", cand: "other", n: 0, rainT: -1, sprT: -1, rub: [], salt: 0, ys: [] });
+
+  // open hand swinging left/right spins the tree (not while pulling the ribbon)
+  if (anyOpen && !["idle", "assemble", "finale"].includes(S.phase) && !S.photoOpen) {
+    const x = 1 - list[poses.indexOf("open")][9].x;
+    if (spinX !== null && Math.abs(x - spinX) > 0.004) { S.spinVel += (x - spinX) * 45; if (Math.abs(x - spinX) > 0.02) flash("ex-spin"); }
+    spinX = x;
+  } else spinX = null;
+
+  // heart: the two index tips touch at the top, the two thumb tips touch at the bottom, and
+  // there is a real opening between them (the heart's hole). Open palms pressed together,
+  // a pinch or fists do not count. Must hold for 6 frames.
+  if (list.length === 2 && hold.pinch2 === 0 && !poses.includes("open") && !poses.includes("fist")) {
+    const [a, b] = list, palm = (palmOf(a) + palmOf(b)) / 2;
+    const tipsTouch = dist(a[8], b[8]) / palm < 0.45, thumbsTouch = dist(a[4], b[4]) / palm < 0.45;
+    const topY = (a[8].y + b[8].y) / 2, botY = (a[4].y + b[4].y) / 2;
+    const hole = (botY - topY) / palm > 0.5;                 // index tips clearly above the thumbs
+    const ownGap = dist(a[4], a[8]) / palm > 0.45 && dist(b[4], b[8]) / palm > 0.45;
+    // palms apart (the two lobes), so hands pressed flat together like a prayer don't count
+    const lobes = dist(a[5], b[5]) / palm > 0.5 && dist(a[9], b[9]) / palm > 0.6;
+    hold.heart = tipsTouch && thumbsTouch && hole && ownGap && lobes ? hold.heart + 1 : 0;
+    if (hold.heart === 3 && t - S.heartT > 1.2) {
+      S.heartT = t;
+      const c = { x: (a[4].x + b[4].x + a[8].x + b[8].x) / 4, y: (a[4].y + b[4].y + a[8].y + b[8].y) / 4 + 0.11 };
+      const [px, py] = tipToGL(c); S.heartPos = glToWorld(px, py, 2.4);
+      emit(S.heartPos.x, S.heartPos.y, S.heartPos.z, 40, 1.4);            // instant sparkle burst
+      [2, 4, 7].forEach((n, i) => bell(NOTES[n], i * 0.09, 0.1)); flash("ex-heart"); }
+  } else hold.heart = 0;
+
+  // (hold.pinch2 still blocks the heart while both hands pinch)
+  hold.pinch2 = list.length === 2 && poses.every(p => p === "pinch") ? hold.pinch2 + 1 : 0;
+  if (bowWaiting && !S.photoOpen) S.pullTarget = bowArmed ? bowO * 0.9 : 0;
+  // photo open: close a hand again (after 1.5 s) to put it back; it also goes back by itself after 6 s
+  if (S.photoOpen && t - S.openT > 1.5) {
+    const closed = list.some((_, i) => ["fist", "pinch"].includes(handState[keys[i]].pose));
+    hold.release = closed ? hold.release + 1 : 0;
+    if (hold.release >= 3 || t - S.openT > 6) advance("release");
+  }
+
+  $("handTxt").textContent = T("hands", list.length) + (poses.length ? " · " + poses.map(p => T("pose")[p]).join(" / ") : "");
+}
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream; await video.play(); camReady = true;
+    $("camDot").classList.add("on"); camOn = true; setStatus("st_model");
+    const { FilesetResolver, HandLandmarker } = await import(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fileset = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    hands = await HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath:
+        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        delegate: "GPU" }, runningMode: "VIDEO", numHands: 2 });
+    setStatus("st_ready");
+  } catch (e) {
+    setStatus("st_err", e.message);
+  }
+}
+// status line and camera chip remember their message key, so switching language re-renders them
+let statusMsg = ["st_loading"], camOn = false;
+function setStatus(k, ...a) { statusMsg = [k, ...a]; statusEl.textContent = T(k, ...a); }
+langHooks.push(() => {
+  statusEl.textContent = T(...statusMsg); $("camTxt").textContent = T(camOn ? "cam_on" : "cam_off");
+  if (!lastHands.length) $("handTxt").textContent = T("hands", 0);
+  recBtn.textContent = T(recorder && recorder.state === "recording" ? "rec_stop" : "rec_start");
+  if (lastDl) dl.innerHTML = T("recorded", ...lastDl);
+});
+
+// ---------- recording ----------
+const recBtn = $("rec"), dl = $("dl");
+let recorder = null, chunks = [], recStart = 0, lastDl = null;
+$("music").onchange = () => {
+  const f = $("music").files[0]; if (!f) return;
+  ensureAudio();
+  if (audioEl) audioEl.pause();
+  audioEl = new Audio(URL.createObjectURL(f)); audioEl.loop = true;
+  actx.createMediaElementSource(audioEl).connect(master);
+  delete $("musicName").dataset.i18n; $("musicName").textContent = f.name;
+};
+function pickMime() {
+  for (const m of ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4",
+    "video/webm;codecs=vp9,opus", "video/webm"]) if (MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+recBtn.onclick = async () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  ensureAudio(); await actx.resume();
+  // fix the canvas size for the whole take (a size change mid-recording breaks the file)
+  layoutLock = true;
+  if ($("recFormat").value === "portrait" && (W !== 1080 || H !== 1920)) { computeLayout(1080, 1920, true); applyLayout(); }
+  const stream = stage.captureStream(30);
+  adest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+  if (audioEl) { audioEl.currentTime = 0; audioEl.play(); }
+  const mime = pickMime();
+  recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000 });
+  chunks = [];
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    if (audioEl) audioEl.pause();
+    const blob = new Blob(chunks, { type: mime || "video/webm" });
+    const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+    lastDl = [URL.createObjectURL(blob), ext]; dl.innerHTML = T("recorded", ...lastDl);
+    // phones: hand the video straight to the system share sheet (Instagram, WhatsApp, Messages…)
+    const file = new File([blob], `xmas-card.${ext}`, { type: blob.type });
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    $("shareVid").hidden = !canShare;
+    $("shareVid").onclick = () => navigator.share({ files: [file], title: T("share_title") }).catch(() => {});
+    recBtn.textContent = T("rec_start"); recBtn.classList.remove("recording"); $("recChip").hidden = true;
+    layoutLock = false; relayout();
+  };
+  reset(); recorder.start(250); recStart = performance.now();
+  recBtn.textContent = T("rec_stop"); recBtn.classList.add("recording"); $("recChip").hidden = false;
+};
+
+// ---------- per-frame update ----------
+const tmp = new THREE.Vector3();
+const toGL = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x + 1) / 2 * GL.w, (1 - tmp.y) / 2 * GL.h]; };
+const easeOutBounce = x => { const n = 7.5625, d = 2.75;
+  if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75;
+  if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
+let lastChime = 0;
+function updateScene(t, dt) {
+  const tp = treeC.pos, tc = treeC.col;
+  // assembly follows the hands (or runs by itself after the space key)
+  if (S.phase === "assemble") {
+    if (S.asmAuto) S.asmTarget = Math.min(1, S.asmTarget + dt / 3.6);
+    S.asm += (S.asmTarget - S.asm) * Math.min(1, dt * 5);
+    if (S.asm > 0.97) {
+      S.phase = "tree"; S.asm = 1; S.t0 = t - ASM_LEN;
+      [0, 2, 4, 7].forEach((n, i) => bell(NOTES[n], i * 0.08, 0.08, 1.8));
+    }
+  }
+  S.swirlA += S.swirl * dt * 3; S.swirl *= Math.exp(-1.5 * dt);
+  const ta = taOf(t);
+
+  // tree spin: slow auto rotation + hand swipes + a 120° turn after each photo
+  if (S.spinT > 0) S.spin = S.spinFrom + (Math.PI * 2 / 3) * smooth((t - S.spinT) / 1.1);
+  S.spinVel *= Math.exp(-1.8 * dt); S.userSpin += S.spinVel * dt;
+  const rotY = S.spin + S.userSpin + (ta > 0 ? ta * 0.25 : 0);
+  treeGroup.rotation.y = rotY;
+
+  // ornaments react to fingertips once the tree has formed
+  const cr = Math.cos(rotY), sr = Math.sin(rotY);
+  if (ta > 3.2 && S.cursors.length) {
+    for (let j = 0; j < O; j++) {
+      const i = G + j, x = tp[i * 3], y = tp[i * 3 + 1], z = tp[i * 3 + 2];
+      const wx = x * cr + z * sr, wz = -x * sr + z * cr;
+      if (wz < 0) continue;
+      const [px, py] = toGL(wx, y, wz);
+      for (const c of S.cursors) if (Math.hypot(px - c.px, py - c.py) < 48 && flare[j] < 0.3) {
+        flare[j] = 1; emit(wx, y, wz, 10, 0.6); flash("ex-trail");
+        if (t - lastChime > 0.09) { lastChime = t; bell(NOTES[Math.min(8, Math.floor(tree.h[i] * 9))], 0, 0.08, 1.2); }
+      }
+    }
+  }
+  for (let j = 0; j < O; j++) flare[j] *= Math.exp(-2.2 * dt);
+
+  for (let i = 0; i < N; i++) {
+    const p = ta < 0 ? 0 : smooth((ta - tree.delay[i]) / 1.5);
+    const ang = tree.th[i] + (1 - p) * (Math.PI * 2 * 1.6 + t * 0.05 + S.swirlA * (1 + tree.h[i]));
+    const rad = tree.sr[i] * (1 - p) + tree.r[i] * p;
+    tp[i * 3] = rad * Math.cos(ang); tp[i * 3 + 1] = tree.sy[i] * (1 - p) + tree.h[i] * TREE_H * p; tp[i * 3 + 2] = rad * Math.sin(ang);
+    const f = 1 + 2.5 * Math.exp(-((p - 0.5) ** 2) / 0.03);
+    let k = (0.3 + 0.7 * p) * f * (0.85 + 0.15 * Math.sin(t * 5 + tree.th[i] * 7));
+    if (i >= G && i < G + O) k *= 1 + 5 * flare[i - G];
+    tc[i * 3] = tree.base[i * 3] * k; tc[i * 3 + 1] = tree.base[i * 3 + 1] * k; tc[i * 3 + 2] = tree.base[i * 3 + 2] * k;
+  }
+  treeC.g.attributes.position.needsUpdate = true; treeC.g.attributes.color.needsUpdate = true;
+
+  // star
+  if (S.starT > 0) {
+    star.visible = true;
+    // the light travels from where it was lit (the fingertip) to the top, then bursts into a star
+    const st = t - S.starT, k = smooth(st / S.starDur), a = S.starFrom || STAR_TOP;
+    const m = new THREE.Vector3((a.x + STAR_TOP.x) / 2, Math.max(a.y, STAR_TOP.y) + 0.6, (a.z + STAR_TOP.z) / 2);
+    star.position.set(0, 0, 0).addScaledVector(a, (1 - k) ** 2).addScaledVector(m, 2 * (1 - k) * k).addScaledVector(STAR_TOP, k * k);
+    if (k < 1 && rand() < 0.8) emit(star.position.x, star.position.y, star.position.z, 3, 0.25);
+    const ig = st - S.starDur;                           // seconds since ignition
+    const pop = ig < 0 ? 0.45 : ig < 0.5 ? 0.45 + 1.1 * Math.sin(ig / 0.5 * Math.PI / 2) - 0.25 * smooth(ig / 0.5) : 1.3 - 0.4 * smooth((ig - 0.5) / 0.4);
+    const s = pop * (0.9 + 0.08 * Math.sin(t * 4)); star.scale.set(s, s, 1);
+    if (S.phase === "star" && ig >= 0) {
+      S.phase = "starDone"; emit(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z, 90, 1.6);
+      [4, 7, 9 - 1].forEach((n, i) => bell(NOTES[n], i * 0.08, 0.12, 2.2));
+    }
+  }
+  // sky
+  for (let i = 0; i < SKY; i++) {
+    const lt = t - S.skyT - skyPh[i * 2 + 1], v = S.skyT > 0 ? smooth(lt / 0.35) : 0;
+    const pop = S.skyT > 0 ? 2.5 * Math.exp(-((lt - 0.2) ** 2) / 0.02) : 0;    // flash as each star lights
+    const tw = v * (0.55 + 0.45 * Math.sin(t * 2.5 + skyPh[i * 2])) + pop;
+    sky.col.set([tw, tw * 0.92, tw * 0.75], i * 3);
+  }
+  sky.g.attributes.color.needsUpdate = true;
+  if (S.phase === "sky" && t - S.skyT < 1.3) {           // star shower falling from the top
+    const yb = 6.4 - (t - S.skyT) * 5.5;
+    for (let n = 0; n < 14; n++) emit((rand() * 2 - 1) * 4.4, yb + rand() * 0.6, -1 + rand() * 2.5, 1, 0.5);
+  }
+  if (S.phase === "sky" && t - S.skyT > 3.0) S.phase = "bow";
+
+  // gifts: drop from the hand, bounce on the ground, spin a little while falling, fade at GIFT_LIFE
+  for (let si = 0; si < GIFT_SLOTS; si++) {
+    const b = gifts[si], o0 = si * GP * 3;
+    if (!b || t - b.t0 > GIFT_LIFE + 1) { if (b) gifts[si] = undefined; gift.col.fill(0, o0, o0 + GP * 3); continue; }
+    const age = t - b.t0, fall = 0.45 + Math.sqrt(b.y0) * 0.3, k = easeOutBounce(clamp01(age / fall));
+    if (!b.landed && age / fall > 0.36) { b.landed = true; thump(); emit(b.x, 0.05, b.z, 18, 0.8); }
+    const vis = smooth(age * 6) * (1 - smooth(age - GIFT_LIFE));
+    const ang = b.spin * (1 - k), ca = Math.cos(ang), sa = Math.sin(ang), y = b.y0 * (1 - k), q0 = b.style * GP * 6;
+    for (let j = 0; j < GP; j++) {
+      const q = q0 + j * 6, o = o0 + j * 3, lx = giftTpl[q], lz = giftTpl[q + 2];
+      gift.pos[o] = b.x + lx * ca + lz * sa; gift.pos[o + 1] = giftTpl[q + 1] + y; gift.pos[o + 2] = b.z - lx * sa + lz * ca;
+      gift.col[o] = giftTpl[q + 3] * vis; gift.col[o + 1] = giftTpl[q + 4] * vis; gift.col[o + 2] = giftTpl[q + 5] * vis;
+    }
+  }
+  gift.g.attributes.position.needsUpdate = true; gift.g.attributes.color.needsUpdate = true;
+
+  // bow
+  S.pull += (S.pullTarget - S.pull) * Math.min(1, dt * 8);
+  const bowIn = ta > 0 ? smooth((ta - 2.4) / 0.8) : 0;
+  const showBow = S.phase !== "final" && S.phase !== "finale" && !(S.spinT > 0 && t - S.spinT < 1.0);
+  const a = 0.42 + 0.75 * S.pull, fade = S.photoOpen ? 0.15 : 1;
+  for (let i = 0; i < BL; i++) {
+    const s = i / BL * Math.PI * 2, d = 1 + Math.sin(s) ** 2;
+    bow.pos.set([a * Math.cos(s) / d, a * Math.sin(s) * Math.cos(s) / d * (1 - 0.4 * S.pull), 0], i * 3);
+  }
+  for (let j = 0; j < 2 * BT; j++) {
+    const u = (j % BT) / BT, side = j < BT ? -1 : 1;
+    bow.pos.set([side * u * (0.2 + 0.4 * S.pull), -u * 0.5, 0], (BL + j) * 3);
+  }
+  const bk = (showBow ? bowIn : 0) * (0.55 + 0.8 * S.pull) * fade * (S.phase === "bow" ? 1 + 0.25 * Math.sin(t * 4) : 1);
+  for (let i = 0; i < BL + 2 * BT; i++) bow.col.set([1.0 * bk, 0.35 * bk, 0.6 * bk], i * 3);
+  bow.g.attributes.position.needsUpdate = true; bow.g.attributes.color.needsUpdate = true;
+
+  // fingertip cursors emit sparkles
+  cursorSprites.forEach((s, i) => {
+    const c = S.cursors[i]; s.visible = !!c && S.phase !== "finale";
+    if (!c) return;
+    s.position.copy(c.w); const sc = (S.phase === "tree" ? 0.75 : 0.38) + 0.06 * Math.sin(t * 8 + i); s.scale.set(sc, sc, 1);
+    if (S.phase !== "finale") emit(c.w.x, c.w.y, c.w.z, Math.min(10, 1 + Math.floor(c.moved / 5)), 0.3);
+  });
+  for (let k = 0; k < TP; k++) {
+    if (tlife[k] <= 0) { trail.col[k * 3] = trail.col[k * 3 + 1] = trail.col[k * 3 + 2] = 0; continue; }
+    tlife[k] -= dt; tv[k * 3 + 1] -= 0.5 * dt;
+    trail.pos[k * 3] += tv[k * 3] * dt; trail.pos[k * 3 + 1] += tv[k * 3 + 1] * dt; trail.pos[k * 3 + 2] += tv[k * 3 + 2] * dt;
+    const l = Math.max(0, tlife[k] / tmax[k]) ** 1.5 * (0.8 + 0.4 * Math.sin(t * 20 + k));
+    trail.col[k * 3] = tbase[k * 3] * l; trail.col[k * 3 + 1] = tbase[k * 3 + 1] * l; trail.col[k * 3 + 2] = tbase[k * 3 + 2] * l;
+  }
+  trail.g.attributes.position.needsUpdate = true; trail.g.attributes.color.needsUpdate = true;
+
+  // heart firework
+  if (S.heartPos) heart.pts.position.copy(S.heartPos); else heart.pts.position.set(0, TREE_H * 0.62, 2.4);
+  // the heart pops to full size in ~0.25 s (small overshoot), then drifts up and fades
+  const ht = t - S.heartT, hk = ht < 2.0 ? ht / 2.0 : -1;
+  const pop = Math.min(1, ht / 0.25), popSc = 1 + 0.18 * Math.sin(pop * Math.PI);
+  for (let i = 0; i < HP; i++) {
+    if (hk < 0) { heart.col.set([0, 0, 0], i * 3); continue; }
+    const sc = (0.5 + 0.7 * (1 - (1 - pop) ** 3)) * popSc + 0.15 * hk, jitter = hk * 0.35 * Math.sin(i * 12.9898);
+    heart.pos.set([heartBase[i * 2] * sc + jitter * 0.3, heartBase[i * 2 + 1] * sc + hk * 0.6 - hk * hk * 0.5, Math.cos(i) * 0.1], i * 3);
+    const l = (1 - hk) ** 1.2 * 1.6;
+    heart.col.set([1.0 * l, 0.42 * l, 0.62 * l], i * 3);
+  }
+  heart.g.attributes.position.needsUpdate = true; heart.g.attributes.color.needsUpdate = true;
+
+  // snow
+  snow.pts.material.opacity = S.finaleT > 0 ? 0.7 * smooth((t - S.finaleT) / 0.4) : 0;
+  if (S.finaleT > 0) {
+    const drag = Math.exp(-dt * 1.2);
+    for (let i = 0; i < SN; i++) {
+      const k = i * 3;
+      snowV[k] *= drag; snowV[k + 2] = 2 + (snowV[k + 2] - 2) * drag; snowV[k + 1] = snowV[k + 1] * drag - dt * 0.6;
+      snow.pos[k] += (snowV[k] + 0.3 * Math.sin(t * 1.3 + i)) * dt; snow.pos[k + 1] += snowV[k + 1] * dt; snow.pos[k + 2] += snowV[k + 2] * dt;
+      if (snow.pos[k + 2] > 7 || snow.pos[k + 1] < -3) {         // recycle before flakes get close enough to white out the screen
+        snow.pos.set([(rand() * 2 - 1) * 6, 7 + rand() * 2, -4 + rand() * 14], k); snowV.set([0, -0.4, 0.6 + rand()], k);
+      }
+    }
+    snow.g.attributes.position.needsUpdate = true;
+  }
+}
+
+// ---------- 2D composite ----------
+function cover(g, img, x, y, w, h, mirror = false) {
+  const iw = img.videoWidth || img.naturalWidth || img.width, ih = img.videoHeight || img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const s = Math.max(w / iw, h / ih), sw = w / s, sh = h / s;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 26); g.clip();
+  if (mirror) { g.translate(x + w, y); g.scale(-1, 1); x = 0; y = 0; }
+  g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+  g.restore();
+}
+function camToStage(p) {   // landmark (normalized, unmirrored) -> stage pixel in the camera window
+  const iw = video.videoWidth, ih = video.videoHeight;
+  const s = Math.max(CAM.w / iw, CAM.h / ih), sw = CAM.w / s, sh = CAM.h / s;
+  const sx = (p.x * iw - (iw - sw) / 2) / sw, sy = (p.y * ih - (ih - sh) / 2) / sh;
+  return [CAM.x + (1 - sx) * CAM.w, CAM.y + sy * CAM.h];
+}
+function drawPolaroid(g, photo, cx, cy, sc, rot) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(sc, sc);
+  g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 30; g.shadowOffsetY = 10;
+  g.fillStyle = "#faf6ee"; g.fillRect(-235, -280, 470, 560);
+  g.shadowColor = "transparent";
+  const im = photo.img, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  const side = Math.min(iw, ih);
+  g.drawImage(im, (iw - side) / 2, (ih - side) / 2, side, side, -210, -255, 420, 420);
+  g.fillStyle = "#3c3732"; g.font = "italic 28px Georgia"; g.textAlign = "center";
+  g.fillText(photo.caption, 0, 228, 430);
+  g.restore();
+}
+const glLayer = document.createElement("canvas");
+// ---------- end card: a warm night-sky card instead of a plain white screen ----------
+const END_STARS = Array.from({ length: 90 }, (_, i) => ({ x: rand(), y: rand(), r: 0.6 + rand() * 1.8, ph: rand() * 6.28, sp: 0.6 + rand() * 1.6 }));
+const END_SNOW = Array.from({ length: 70 }, () => ({ x: rand(), y: rand(), r: 1.5 + rand() * 3.5, v: 0.03 + rand() * 0.05, w: rand() * 6.28 }));
+function drawEndCard(ft, to, from) {
+  const a = smooth((ft - 5.0) / 1.6); if (a <= 0) return;
+  const cx = W / 2, cy = H / 2, U = Math.min(W, H * 0.62) / 1080;       // U: 1 on the 1080x1920 card
+  ctx.save(); ctx.globalAlpha = a;
+  // background: deep wine at the centre fading to midnight blue, with a soft warm glow
+  const bg = ctx.createRadialGradient(cx, cy * 0.92, 0, cx, cy, Math.hypot(W, H) * 0.62);
+  bg.addColorStop(0, "#4a1a2c"); bg.addColorStop(0.45, "#26112a"); bg.addColorStop(1, "#080b1a");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(cx, cy * 0.86, 0, cx, cy * 0.86, 520 * U);
+  glow.addColorStop(0, "rgba(255,200,140,.22)"); glow.addColorStop(1, "rgba(255,200,140,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // twinkling stars and gently falling snow
+  for (const s of END_STARS) {
+    ctx.globalAlpha = a * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(ft * s.sp * 2 + s.ph)));
+    ctx.fillStyle = "#ffe9c4"; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r * U * 1.6, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "#ffffff";
+  for (const s of END_SNOW) {
+    const y = ((s.y + (ft - 5) * s.v) % 1) * H, x = s.x * W + Math.sin(ft * 0.8 + s.w) * 18 * U;
+    ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(x, y, s.r * U * 1.4, 0, 7); ctx.fill();
+  }
+  // a thin double gold frame with small stars at the corners
+  ctx.globalAlpha = a;
+  const m = 64 * U, fw = W - 2 * m, fh = H - 2 * m;
+  const gold = ctx.createLinearGradient(0, m, 0, H - m);
+  gold.addColorStop(0, "#f7e1ae"); gold.addColorStop(0.5, "#c99a55"); gold.addColorStop(1, "#f2d49a");
+  ctx.strokeStyle = gold; ctx.lineWidth = 2.5 * U; ctx.beginPath(); ctx.roundRect(m, m, fw, fh, 28 * U); ctx.stroke();
+  ctx.lineWidth = 1 * U; ctx.globalAlpha = a * 0.6; ctx.beginPath(); ctx.roundRect(m + 14 * U, m + 14 * U, fw - 28 * U, fh - 28 * U, 20 * U); ctx.stroke();
+  ctx.globalAlpha = a;
+  const star4 = (x, y, r) => { ctx.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? r * 0.28 : r, an = j * Math.PI / 4;
+    ctx.lineTo(x + rr * Math.sin(an), y - rr * Math.cos(an)); } ctx.closePath(); ctx.fill(); };
+  ctx.fillStyle = "#f7e1ae";
+  for (const [x, y] of [[m, m], [W - m, m], [m, H - m], [W - m, H - m]]) star4(x, y, 16 * U);
+  // text, rising in one after another
+  const line = (txt, font, y, t0, fill, glowC) => {
+    const k = smooth((ft - t0) / 0.9); if (k <= 0) return;
+    ctx.globalAlpha = a * k; ctx.font = font; ctx.textAlign = "center"; ctx.fillStyle = fill;
+    if (glowC) { ctx.shadowColor = glowC; ctx.shadowBlur = 30 * U; }
+    ctx.fillText(txt, cx, y + (1 - k) * 24 * U, fw - 80 * U); ctx.shadowBlur = 0;
+  };
+  const titleGold = ctx.createLinearGradient(cx - 380 * U, 0, cx + 380 * U, 0);
+  titleGold.addColorStop(0, "#f4cf8a"); titleGold.addColorStop(0.5, "#fff3d6"); titleGold.addColorStop(1, "#e6b46a");
+  line("Merry", `${150 * U}px 'Great Vibes', Georgia, serif`, cy - 70 * U, 5.6, titleGold, "rgba(255,200,120,.55)");
+  line("Christmas", `${150 * U}px 'Great Vibes', Georgia, serif`, cy + 90 * U, 5.9, titleGold, "rgba(255,200,120,.55)");
+  // divider: two short gold lines and a star
+  const dk = smooth((ft - 6.3) / 0.8);
+  if (dk > 0) {
+    ctx.globalAlpha = a * dk; ctx.strokeStyle = gold; ctx.lineWidth = 1.5 * U; const dy = cy + 170 * U, dl = 150 * U * dk;
+    ctx.beginPath(); ctx.moveTo(cx - 30 * U - dl, dy); ctx.lineTo(cx - 30 * U, dy); ctx.moveTo(cx + 30 * U, dy); ctx.lineTo(cx + 30 * U + dl, dy); ctx.stroke();
+    ctx.fillStyle = "#f7e1ae"; star4(cx, dy, 14 * U);
+  }
+  line(`dear ${to}`, `italic 500 ${54 * U}px 'Playfair Display', Georgia, serif`, cy + 260 * U, 6.5, "#f6eadb");
+  line(`with love, ${from}`, `600 ${52 * U}px Caveat, Georgia, cursive`, cy + 340 * U, 6.9, "#f1c9a6");
+  line("W R A P P E D   I N   S T A R L I G H T", `500 ${20 * U}px -apple-system, 'Helvetica Neue', sans-serif`, H - m - 48 * U, 7.3, "rgba(241,214,160,.75)");
+  ctx.restore();
+}
+// ---------- the line under the camera: text, font and colour are the user's ----------
+const SIG_FONTS = {
+  serif: { css: "italic 38px Georgia, 'Songti SC', serif", dy: 0 },
+  script: { css: "56px 'Great Vibes', 'Kaiti SC', cursive", dy: 4 },
+  hand: { css: "600 50px Caveat, 'Kaiti SC', cursive", dy: 2 },
+  elegant: { css: "italic 500 40px 'Playfair Display', 'Songti SC', serif", dy: 0 },
+  sans: { css: "500 34px -apple-system, 'Helvetica Neue', 'PingFang SC', sans-serif", dy: 0 },
+};
+let sigEdited = false, sigFlashT = -1;
+const sigDefault = () => T("sig_default", $("toName").value || "Friend", $("fromName").value || "Me");
+$("sigLine").value = sigDefault();
+$("sigLine").oninput = () => { sigEdited = $("sigLine").value !== sigDefault(); };
+for (const id of ["toName", "fromName"]) $(id).addEventListener("input", () => { if (!sigEdited) $("sigLine").value = sigDefault(); });
+$("sigFont").onchange = () => { const f = SIG_FONTS[$("sigFont").value]; if (f && document.fonts) document.fonts.load(f.css).catch(() => {}); };
+if (document.fonts) Object.values(SIG_FONTS).forEach(f => document.fonts.load(f.css).catch(() => {}));
+// click (or tap) the line on the card to edit it
+stage.addEventListener("click", (e) => {
+  const r = stage.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H);
+  const x = (e.clientX - r.left - (r.width - W * s) / 2) / s, y = (e.clientY - r.top - (r.height - H * s) / 2) / s;
+  if (Math.abs(x - SIG_X) < CAM.w / 2 && y > SIG_Y - 60 && y < SIG_Y + 30) {
+    toggleDrawer("settings", true); sigFlashT = performance.now() / 1000;
+    setTimeout(() => { $("sigLine").focus(); $("sigLine").select(); }, 350);
+  }
+});
+function composite(t) {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0b1122"); bg.addColorStop(0.4, "#101a33"); bg.addColorStop(1, "#0a1020");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  // the 3D layer's leading edge fades to transparent, so it blends into the page with no seam
+  if (glLayer.width !== GL.w || glLayer.height !== GL.h) { glLayer.width = GL.w; glLayer.height = GL.h; }
+  const gg = glLayer.getContext("2d"), F = 180;
+  gg.globalCompositeOperation = "copy"; gg.drawImage(renderer.domElement, 0, 0, GL.w, GL.h);
+  const fade = LANDSCAPE ? gg.createLinearGradient(0, 0, F, 0) : gg.createLinearGradient(0, 0, 0, F);
+  fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(1, "rgba(0,0,0,1)");
+  gg.globalCompositeOperation = "destination-in"; gg.fillStyle = fade;
+  gg.fillRect(0, 0, GL.w, GL.h);          // the gradient pads with opaque past F
+  gg.globalCompositeOperation = "source-over";
+  ctx.drawImage(glLayer, GL.x, GL.y);
+  ctx.globalCompositeOperation = "source-over";
+
+  // camera window
+  ctx.fillStyle = "#1a2340"; ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.fill();
+  if (camReady && video.videoWidth) {
+    cover(ctx, video, CAM.x, CAM.y, CAM.w, CAM.h, true);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.clip();
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2.5; ctx.fillStyle = "#fff";
+    for (const lm of lastHands) {
+      const pts = lm.map(camToStage);
+      ctx.beginPath();
+      for (const [a, b] of HAND_LINKS) { ctx.moveTo(...pts[a]); ctx.lineTo(...pts[b]); }
+      ctx.stroke();
+      for (const p of pts) { ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#ffe3a8"; ctx.shadowColor = "#ffd27a"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(pts[8][0], pts[8][1], 7, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = "#fff";
+    }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "#c8d2e6"; ctx.font = "34px 'PingFang SC'"; ctx.textAlign = "center";
+    ctx.fillText(T(DEMO ? "cam_demo" : "cam_wait"), CAM.x + CAM.w / 2, CAM.y + CAM.h / 2, CAM.w - 60);
+  }
+  ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.stroke();
+  // step label
+  if ($("showLabel").checked) {
+    const lab = label();
+    ctx.font = "600 30px 'PingFang SC'"; ctx.textAlign = "left";
+    const tw = ctx.measureText(lab).width;
+    ctx.fillStyle = "rgba(8,12,24,.6)"; ctx.beginPath(); ctx.roundRect(CAM.x + 18, CAM.y + 18, tw + 40, 54, 27); ctx.fill();
+    ctx.strokeStyle = "rgba(241,214,160,.35)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#fff3dc"; ctx.fillText(lab, CAM.x + 38, CAM.y + 56);
+  }
+  // signature
+  const to = $("toName").value || "Friend", from = $("fromName").value || "Me";
+  ctx.globalAlpha = S.finaleT > 0 ? 1 - smooth((t - S.finaleT - 0.3) / 0.6) : 1;
+  const sf = SIG_FONTS[$("sigFont").value] || SIG_FONTS.serif;
+  ctx.fillStyle = $("sigColor").value; ctx.font = sf.css; ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 12;
+  ctx.fillText($("sigLine").value, SIG_X, SIG_Y + sf.dy, CAM.w);
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  if (sigFlashT > 0 && performance.now() / 1000 - sigFlashT < 0.8) {        // outline when clicked to edit
+    const k = 1 - (performance.now() / 1000 - sigFlashT) / 0.8;
+    ctx.strokeStyle = `rgba(241,214,160,${0.6 * k})`; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.roundRect(SIG_X - CAM.w / 2, SIG_Y - 52, CAM.w, 72, 18); ctx.stroke();
+  }
+
+  // base text
+  const ta = taOf(t);
+  ctx.globalAlpha = ta > 0 ? smooth(ta / 1.5) * 0.9 + 0.1 : 0.4;
+  ctx.fillStyle = "#ecdcc8"; ctx.font = "30px Georgia";
+  const txt = S.skyT > 0 ? "MERRY CHRISTMAS" : "HELLO DECEMBER";
+  ctx.fillText(txt.split("").join(String.fromCharCode(8202)), GL.x + GL.w / 2, BASE_TEXT_Y);
+  ctx.globalAlpha = 1;
+
+  // sweep: a soft band of light travels down the scene
+  if (S.skyT > 0 && t - S.skyT < 1.3) {
+    const k = (t - S.skyT) / 1.3, y = GL.y + k * GL.h, gr = ctx.createLinearGradient(0, y - 160, 0, y + 40);
+    gr.addColorStop(0, "rgba(255,230,180,0)"); gr.addColorStop(0.8, `rgba(255,230,180,${0.16 * (1 - k)})`); gr.addColorStop(1, "rgba(255,230,180,0)");
+    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = gr; ctx.fillRect(GL.x, y - 160, GL.w, 200); ctx.globalCompositeOperation = "source-over";
+  }
+  // tree phase: a pulsing ring at the tree top and a faint dotted line from the fingertip light
+  if (S.phase === "tree" && ta > 3.8) {
+    const [sx0, sy0] = toGL(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z), sx = GL.x + sx0, sy = GL.y + sy0, pulse = (t * 0.9) % 1;
+    ctx.strokeStyle = `rgba(255,226,170,${0.7 * (1 - pulse)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(sx, sy, 30 + 50 * pulse, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,226,170,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 30, 0, 7); ctx.stroke();
+    if (S.cursors[0]) {
+      ctx.setLineDash([4, 10]); ctx.strokeStyle = "rgba(255,226,170,.3)"; ctx.beginPath();
+      ctx.moveTo(GL.x + S.cursors[0].px, GL.y + S.cursors[0].py); ctx.lineTo(sx, sy); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  // polaroid (from the bow, up to the middle, then back)
+  const [bowGLX, bowGLY] = toGL(0, BOW_Y, BOW_Z), bowX = GL.x + bowGLX, bowY = GL.y + bowGLY;
+  let sc = 0, idx = S.photoIdx;
+  if (S.photoOpen) { const k = Math.min(1, (t - S.openT) / 0.5); sc = 0.12 + 0.88 * (1 - (1 - k) ** 3) + 0.06 * Math.sin(k * Math.PI); }
+  else if (S.closeT > 0 && t - S.closeT < 0.5) { sc = 1 - smooth((t - S.closeT) / 0.5); idx = S.photoIdx - 1; }
+  if (sc > 0.03 && photos[idx]) drawPolaroid(ctx, photos[idx], bowX, bowY + (PHOTO_Y - bowY) * Math.min(1, sc), sc * (LANDSCAPE ? 0.85 : 1), -0.05 + idx * 0.04);
+
+  // finale title + fade to white
+  if (S.finaleT > 0) {
+    const ft = t - S.finaleT;
+    if (false) {                                      // (white flash removed: too bright)
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.28 * (1 - ft / 0.6);
+      ctx.fillStyle = "#dfe9ff"; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.globalAlpha = smooth((ft - 0.8) / 1.0);
+    ctx.fillStyle = "#fff1d6"; ctx.font = "italic 60px Georgia";
+    ctx.fillText("Wrapped in Starlight", SIG_X, SIG_Y + 8, CAM.w);
+    drawEndCard(ft, to, from);
+  }
+  if (recorder && recorder.state === "recording") {
+    const s = Math.floor((performance.now() - recStart) / 1000);
+    $("recTxt").textContent = `${String(s / 60 | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+}
+
+// ---------- demo timeline (?demo): keys, a fake fingertip, and a few gift drops ----------
+const DEMO_STEPS = [[0.5, "key"], [7.0, "key"], [8.6, "key"], [9.8, "pull"], [10.8, "key"], [12.8, "key"], [15.2, "key"]];
+const DEMO_GIFTS = [];
+let demoI = 0, demoGift = 0, demoGuideT = -1;
+function demoTick(t) {
+  if (demoI < DEMO_STEPS.length && t >= DEMO_STEPS[demoI][0]) {
+    const a = DEMO_STEPS[demoI][1];
+    if (a === "pull") { if (S.phase === "bow" && !spinning(now())) { S.pullTarget = 0.9; demoI++; } }
+    else if (advance("key")) demoI++;
+  }
+  if (S.phase === "finale") return;
+  let c = [GL.w / 2 + 0.3 * GL.w * Math.sin(t * 0.9), 0.45 * GL.h + 0.21 * GL.h * Math.sin(t * 1.4)];
+  if (S.phase === "tree" && taOf(now()) > 3.8) {           // guide the light up to the tree top
+    if (demoGuideT < 0) demoGuideT = t;
+    const [sx, sy] = toGL(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z), k = smooth((t - demoGuideT) / 1.3);
+    c = [c[0] + (sx - c[0]) * k, c[1] + (sy - c[1]) * k];
+  }
+  if (t > 1) setCursors([c]);
+  checkStarLight(now());
+  if (demoGift < DEMO_GIFTS.length && t >= DEMO_GIFTS[demoGift] && S.cursors[0]) {
+    dropGift(S.cursors[0].w.x, S.cursors[0].w.y); demoGift++;
+  }
+}
+
+// ---------- self test (?selftest): synthetic hands through every gesture, result in the page title ----------
+function makeHand(cx, cy, kind, s = 1) {
+  const P = [], v = (x, y) => ({ x: cx + x * s, y: cy + y * s, z: 0 });
+  P[0] = v(0, 0.15); P[1] = v(-0.05, 0.12); P[2] = v(-0.08, 0.08); P[3] = v(-0.1, 0.04); P[4] = v(-0.12, 0);
+  const up = { open: [1, 1, 1, 1], point: [1, 0, 0, 0], fist: [0, 0, 0, 0], pinch: [0, 1, 1, 1] }[kind];
+  [[5, -0.05], [9, -0.017], [13, 0.017], [17, 0.05]].forEach(([b, x], f) => {
+    P[b] = v(x, 0);
+    if (up[f]) { P[b + 1] = v(x * 1.2, -0.05); P[b + 2] = v(x * 1.4, -0.08); P[b + 3] = v(x * 1.6, -0.11); }
+    else { P[b + 1] = v(x, -0.03); P[b + 2] = v(x, 0); P[b + 3] = v(x, 0.03); }
+  });
+  if (kind === "fist") P[4] = v(-0.045, 0.025);          // thumb rests on the curled index, like a real fist
+  if (kind === "pinch") { P[4] = v(-0.09, -0.02); P[6] = v(-0.05, -0.04); P[7] = v(-0.08, -0.04); P[8] = v(-0.09, -0.02); }
+  return P;
+}
+function selftest() {
+  const out = {}, dt = 1 / 30;
+  const run = (sec, frameFn) => { for (let i = 0; i < sec * 30; i++) { simT += dt; if (frameFn) handleHands(frameFn(i), simT); updateScene(simT, dt); } };
+  const two = (kind, y = 0.5, gap = 0.2) => [makeHand(0.5 - gap, y, kind), makeHand(0.5 + gap, y, kind)];
+  // assemble: open hands do nothing by themselves when far apart
+  run(0.5, () => two("open", 0.5, 0.25)); out.openFar = S.phase;
+  run(0.3, () => two("open", 0.5, 0.08)); out.together = S.phase;
+  run(0.3, i => two("open", 0.5, 0.08 + i * 0.012)); out.half = Math.round(S.asm * 100);
+  run(0.3, i => two("open", 0.5, 0.2 + i * 0.012)); run(1.2, () => two("open", 0.5, 0.32)); out.tree = S.phase;
+  // star: guide the fingertip up to the tree top
+  const [sx, sy] = toGL(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z);
+  const tx = 1 - 0.12 - sx / GL.w * 0.76 + 0.08, ty = 0.1 + sy / GL.h * 0.75 + 0.11;
+  run(0.3, () => [makeHand(tx, ty + 0.3, "point")]); out.notYet = S.phase;
+  run(0.8, i => [makeHand(tx, ty + 0.3 * Math.max(0, 1 - i / 15), "point")]); run(0.6, () => []); out.star = S.phase;
+  run(0.3, () => two("open", 0.55)); run(0.3, i => two("open", 0.55 + i * 0.015)); out.sweepLowIgnored = S.phase;
+  run(0.3, () => two("open", 0.3)); run(0.3, i => two("open", 0.3 + i * 0.03)); out.sweep = S.phase;
+  run(3.2, () => []); out.bow = S.phase;
+  // gift: a short fist then open, any time except while the bow waits; gone after 15 s
+  S.phase = "final"; S.closeT = simT;      // test gifts outside the ribbon step (one hand never ends "final")
+  run(2.4, i => [makeHand(0.5, 0.45 + 0.12 * Math.sin(i * 0.5), Math.floor(i / 6) % 2 ? "fist" : "open")]); out.giftWave = gifts.filter(Boolean).length;
+  run(1.0, () => []);
+  out.fistPose = pose(makeHand(0.5, 0.5, "fist"));
+  run(0.6, () => [makeHand(0.5, 0.5, "fist")]); run(2.0, () => [makeHand(0.5, 0.5, "open")]);
+  out.giftRain = gifts.filter(Boolean).length;
+  S.phase = "bow"; S.photoIdx = 0; run(0.3, () => []);
+  // ribbon: one hand closes then opens wide -> photo; no gifts from that; close again -> photo back
+  const g0 = gifts.filter(Boolean).length;
+  run(0.4, () => [makeHand(0.5, 0.5, "fist")]); run(0.4, () => [makeHand(0.5, 0.5, "open")]);
+  out.pull = S.photoOpen; out.bowNoGift = gifts.filter(Boolean).length === g0;
+  run(1.5, () => [makeHand(0.5, 0.5, "open")]); out.photoStays = S.photoOpen;
+  run(0.4, () => [makeHand(0.5, 0.5, "fist")]); out.release = `${S.photoOpen}/${S.phase}`;
+  run(16, () => []); out.giftGone = gifts.filter(Boolean).length;
+  // heart: open palms pressed together must NOT fire; a real heart shape must
+  const hA = makeHand(0.5, 0.5, "open"), hB = makeHand(0.5, 0.5, "open");
+  hA[4] = { x: 0.5, y: 0.55 }; hB[4] = { x: 0.51, y: 0.55 }; hA[8] = { x: 0.5, y: 0.45 }; hB[8] = { x: 0.51, y: 0.45 };
+  const before = S.heartT; run(0.5, () => [hA, hB]); out.heartPalms = S.heartT !== before;
+  const hL = makeHand(0.19, 0.55, "point"), hR = makeHand(0.31, 0.55, "point");   // right side of the mirrored screen
+  hL[8] = { x: 0.25, y: 0.42 }; hR[8] = { x: 0.255, y: 0.42 }; hL[4] = { x: 0.25, y: 0.6 }; hR[4] = { x: 0.255, y: 0.6 };
+  run(0.5, () => [hL, hR]); out.heart = S.heartT !== before; out.heartX = S.heartPos ? +S.heartPos.x.toFixed(2) : null;
+  // reset: two fists held for 2 s
+  dropGift(0, 3); run(1, () => two("fist")); out.resetHalf = S.phase;
+  run(1.3, () => two("fist")); out.reset = `${S.phase}/${gifts.filter(Boolean).length}`;
+  // sweep where the hands leave the bottom of the frame
+  reset(); S.phase = "starDone"; S.t0 = simT - 6; S.starT = simT - 2;
+  run(0.2, () => two("open", 0.3)); run(0.2, () => two("open", 0.45)); run(0.15, i => two("open", 0.45 + i * 0.02)); run(0.3, () => []); out.sweepExit = S.phase;
+  // salt: fingertips bunched in a row, the thumb tip rubbing back and forth along them
+  const saltHand = (cx, cy, ph) => {
+    const P = makeHand(cx, cy, "fist");
+    [8, 12, 16, 20].forEach((k, j) => { P[k] = { x: cx - 0.03 + j * 0.02, y: cy - 0.06, z: 0 }; });
+    P[4] = { x: cx + 0.025 * Math.sin(ph), y: cy - 0.045, z: 0 }; return P;
+  };
+  reset(); S.phase = "starDone"; S.t0 = simT - 6; S.starT = simT - 2;
+  run(0.6, () => [saltHand(0.35, 0.5, 0), saltHand(0.65, 0.5, 0)]); out.saltStill = S.phase;    // thumb not moving
+  run(0.3, i => [saltHand(0.35, 0.5, i * 0.9), saltHand(0.65, 0.5, i * 0.9)]); out.saltShort = S.phase;
+  run(0.9, i => [saltHand(0.35, 0.5, i * 0.9), saltHand(0.65, 0.5, i * 0.9)]); out.salt = S.phase;
+  out.saltNoReset = S.resetProg === 0;
+  // gift: fist, a few in-between frames, then open still drops gifts
+  reset(); run(0.5, () => []);
+  run(0.6, () => [makeHand(0.5, 0.5, "fist")]); run(0.15, () => [makeHand(0.5, 0.5, "pinch")]);
+  run(1.0, () => [makeHand(0.5, 0.5, "open")]); out.giftViaOther = gifts.filter(Boolean).length;
+  // ribbon with a pinch (fingertips bunched) instead of a fist, with the other hand idle and
+  // open; an open hand alone (never closed) must not untie it
+  reset(); S.phase = "bow"; S.spinT = -1;
+  run(0.6, () => [makeHand(0.3, 0.5, "open")]); out.bowOpenOnly = S.photoOpen;
+  run(0.4, () => [makeHand(0.3, 0.5, "pinch"), makeHand(0.7, 0.5, "open")]);
+  run(0.4, () => [makeHand(0.3, 0.5, "open"), makeHand(0.7, 0.5, "open")]); out.bowPinch = S.photoOpen;
+  run(7, () => []); out.photoAuto = `${S.photoOpen}/${S.phase}`;
+  // finale: both hands open after the photo -> snow
+  reset(); S.phase = "final"; S.closeT = simT - 1.5; run(0.4, () => two("open")); out.finale = S.phase;
+  document.title = "SELFTEST " + JSON.stringify(out);
+}
+
+// ---------- gift links: the card's text travels in the URL hash (#g=...), nothing is uploaded ----------
+const b64e = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+const COLORS = [...$("sigColor").options].map(o => o.value);
+const clip = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+function readGift() {
+  const m = location.hash.match(/^#g=([A-Za-z0-9_-]{1,2000})$/); if (!m) return null;
+  try {
+    const d = JSON.parse(b64d(m[1]));
+    if (!d || typeof d !== "object") return null;
+    return { to: clip(d.t, 40), from: clip(d.f, 40), line: clip(d.l, 80), msg: clip(d.m, 80),
+      font: SIG_FONTS[d.fo] ? d.fo : "serif", color: COLORS.includes(d.c) ? d.c : COLORS[0], lang: I18N[d.la] ? d.la : null };
+  } catch { return null; }
+}
+function giftUrl() {
+  const d = { t: $("toName").value, f: $("fromName").value, l: $("sigLine").value, m: photos[0].caption,
+    fo: $("sigFont").value, c: $("sigColor").value, la: LANG };
+  return location.origin + location.pathname + "#g=" + b64e(JSON.stringify(d));
+}
+$("giftBtn").onclick = async () => {
+  const url = giftUrl(); $("giftOut").hidden = false; $("giftUrl").value = url;
+  const to = $("toName").value || "you", from = $("fromName").value || "A friend";
+  if (navigator.share && COARSE) {
+    try { await navigator.share({ title: T("share_title"), text: T("share_text", to, from), url }); return; } catch {}
+  }
+  try { await navigator.clipboard.writeText(url); toast("🎁", T("gift_copied")); } catch { $("giftUrl").select(); }
+};
+$("giftUrl").onclick = () => $("giftUrl").select();
+const GIFT = DEMO ? null : readGift();
+if (GIFT) {
+  if (GIFT.lang && !(() => { try { return localStorage.getItem("xmas.lang"); } catch { return null; } })()) LANG = GIFT.lang;
+  $("toName").value = GIFT.to; $("fromName").value = GIFT.from;
+  $("sigLine").value = GIFT.line || T("sig_default", GIFT.to || "Friend", GIFT.from || "Me"); sigEdited = true;
+  $("sigFont").value = GIFT.font; $("sigColor").value = GIFT.color; $("sigFont").onchange();
+  if (GIFT.msg) { photos[0].caption = GIFT.msg; photos[0].input.value = GIFT.msg; }
+  photos[0].img = placeholder(0);
+  langHooks.push(() => { $("wTitle").textContent = T("w_title", GIFT.from || "A friend"); $("wSub").textContent = T("w_sub"); $("wOpen").textContent = T("w_open"); });
+  $("welcome").classList.remove("hide");
+  toggleDrawer("guide", false); toggleDrawer("settings", false);      // the recipient starts on a clean card
+  $("wOpen").onclick = () => { $("welcome").classList.add("hide"); ensureAudio(); actx.resume(); startCamera(); };
+}
+// after the ending: invite the viewer to make their own card (that is how the card travels on)
+langHooks.push(() => { $("ctaMake").textContent = T("cta_make"); $("ctaAgain").textContent = T("cta_again"); });
+$("ctaAgain").onclick = () => { $("cta").hidden = true; fullReset(); };
+$("ctaMake").onclick = () => {
+  $("cta").hidden = true; history.replaceState(null, "", location.pathname + location.search);
+  if (GIFT) { $("fromName").value = GIFT.to || ""; $("toName").value = ""; }
+  sigEdited = false; $("sigLine").value = sigDefault(); if (!photos[0].own) photos[0].img = placeholder(0);
+  fullReset(); toggleDrawer("settings", true); setTimeout(() => $("toName").focus(), 400);
+};
+function ctaTick() {
+  const show = S.phase === "finale" && now() - S.finaleT > 8.5 && !(recorder && recorder.state === "recording");
+  if ($("cta").hidden === show) $("cta").hidden = !show;
+}
+
+// ---------- loop ----------
+applyLang();
+let last = now(), lastVideoTime = -1, frameN = 0;
+const amb = $("ambient").getContext("2d");
+if (params.has("selftest")) selftest();
+else if (SEEK !== null) {
+  for (let i = 0; i < SEEK * 30; i++) { simT += 1 / 30; demoTick(simT); updateScene(simT, 1 / 30); }
+  syncSteps(); composer.render(); composite(simT); updateHud(); amb.drawImage(stage, 0, 0, 36, 64);
+}
+function loop() {
+  const t = now(), dt = Math.min(0.05, t - last); last = t;
+  if (hands && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    const res = hands.detectForVideo(video, performance.now());
+    handleHands(res.landmarks || [], t);
+  }
+  if (DEMO) demoTick(t - demoStart);
+  updateScene(t, dt);
+  composer.render();
+  composite(t);
+  syncSteps(); updateHud(); ctaTick();
+  if ((frameN++ & 1) === 0) amb.drawImage(stage, 0, 0, 36, 64);
+  requestAnimationFrame(loop);
+}
+const demoStart = now();
+if (SEEK === null && !params.has("selftest")) loop();
+if (DEMO) setStatus("st_demo"); else if (!GIFT) startCamera();
+</script>
+</body>
+</html>

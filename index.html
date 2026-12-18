@@ -868,7 +868,7 @@ function advance(ev) {          // ev: point | sweep | pullOpen | release | open
     if (S.photoIdx >= photos.length) S.phase = "final";
     return true;
   }
-  if (p === "final" && t - S.closeT > 1 && (ev === "open" || k)) {
+  if (p === "final" && ((ev === "open" && t - S.closeT > 0.3) || (k && t - S.closeT > 1))) {
     S.phase = "finale"; S.finaleT = t;
     const hc = S.cursors.length ? S.cursors.reduce((a, c) => a.add(c.w), new THREE.Vector3()).divideScalar(S.cursors.length) : new THREE.Vector3(0, TREE_H * 0.55, 0);
     snowBurst(hc.x, hc.y);
@@ -1093,7 +1093,12 @@ function handleHands(list, t) {
   const anyOpen = poses.includes("open"), bothOpen = poses.length === 2 && poses.every(p => p === "open");
 
   hold.open = bothOpen ? hold.open + 1 : 0;
-  if (hold.open >= 4 && S.phase === "final") advance("open");
+  // both hands open = finale, at once. If the photo is still showing, it is put away in the same moment
+  // (before, the photo stayed up until it timed out and the finale waited another second).
+  if (hold.open >= 2 && S.phase === "bow" && S.photoOpen && t - S.openT > 1.5 && S.photoIdx + 1 >= photos.length) {
+    S.openT = -10; advance("release"); S.closeT = t - 1;
+  }
+  if (hold.open >= 2 && S.phase === "final") advance("open");
 
   // fingertip cursors (index tips)
   setCursors(list.map(lm => tipToGL(lm[8])));
@@ -1594,7 +1599,7 @@ function composite(t) {
   ctx.globalCompositeOperation = "source-over";
 
   // camera window: when both hands open for the finale it shrinks and fades away in ~0.5 s
-  const camA = S.finaleT > 0 ? 1 - smooth((t - S.finaleT) / 0.5) : 1;
+  const camA = S.finaleT > 0 ? 1 - smooth((t - S.finaleT) / 0.25) : 1;
   if (camA > 0.01) {
   ctx.save(); ctx.globalAlpha = camA;
   if (camA < 1) { const s = 0.9 + 0.1 * camA, cx = CAM.x + CAM.w / 2, cy = CAM.y + CAM.h / 2;
@@ -1803,6 +1808,9 @@ function selftest() {
   run(7, () => []); out.photoAuto = `${S.photoOpen}/${S.phase}`;
   // finale: both hands open after the photo -> snow
   reset(); S.phase = "final"; S.closeT = simT - 1.5; run(0.4, () => two("open")); out.finale = S.phase;
+  // photo still showing, both hands open -> straight to the finale within a few frames
+  reset(); S.phase = "bow"; S.photoOpen = true; S.openT = simT - 2; S.pull = S.pullTarget = 1;
+  run(0.15, () => two("open")); out.finaleFromPhoto = S.phase;
   document.title = "SELFTEST " + JSON.stringify(out);
 }
 

@@ -292,7 +292,6 @@
     <label class="filebtn">♪ <span id="musicName" data-i18n="music_pick"></span><input type="file" id="music" accept="audio/*"></label>
     <div class="toggle"><span data-i18n="sfx"></span> <label class="switch"><input type="checkbox" id="sfx" checked><i></i></label></div>
     <div class="toggle"><span data-i18n="show_label"></span> <label class="switch"><input type="checkbox" id="showLabel"><i></i></label></div>
-    <div class="toggle"><span data-i18n="soft_light"></span> <label class="switch"><input type="checkbox" id="softLight" checked><i></i></label></div>
     <div class="toggle"><span data-i18n="show_hud"></span> <label class="switch"><input type="checkbox" id="showHud" checked><i></i></label></div>
     <div class="toggle"><span data-i18n="rec_format"></span> <select id="recFormat"><option value="portrait" data-i18n="fmt_portrait"></option><option value="screen" data-i18n="fmt_screen"></option></select></div>
   </div>
@@ -364,7 +363,6 @@ const I18N = {
     rec_format: "Recording frame", fmt_portrait: "Vertical 9:16 (for posting)", fmt_screen: "Match screen",
     rec_start: "● Start recording", rec_stop: "■ Stop recording",
     share_fallback: "This browser can't share videos directly, so it was saved. Send it from your Downloads or Photos.",
-    soft_light: "Soft flattering light on the camera",
     share_vid: "↗ Share video", gift_btn: "🎁 Send as a gift link",
     gift_note: "Your names, line, font and message travel in the link. Photos stay on this device.",
     gift_copied: "Link copied, paste it to a friend", share_title: "A Christmas card for you",
@@ -429,7 +427,6 @@ const I18N = {
     rec_format: "录制画面", fmt_portrait: "竖屏 9:16（发帖用）", fmt_screen: "跟随屏幕",
     rec_start: "● 开始录制", rec_stop: "■ 停止录制",
     share_fallback: "这个浏览器不能直接分享视频，已帮你下载。去「下载」或相册里发给朋友吧。",
-    soft_light: "摄像头柔光美颜",
     share_vid: "↗ 分享视频", gift_btn: "🎁 生成礼物链接发给朋友",
     gift_note: "名字、那行字、字体和寄语都在链接里。照片只留在你这台设备上。",
     gift_copied: "链接已复制，粘贴发给朋友吧", share_title: "给你的圣诞贺卡",
@@ -1630,15 +1627,7 @@ function composite(t) {
     ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); }
   ctx.fillStyle = "#1a2340"; ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.fill();
   if (camReady && video.videoWidth) {
-    // "soft light": lift the shadows a little, warm the skin, and lay a faint glow over the picture
-    const soft = $("softLight").checked;
-    if (soft) ctx.filter = "brightness(1.08) contrast(0.94) saturate(1.06) sepia(0.08)";
     cover(ctx, video, CAM.x, CAM.y, CAM.w, CAM.h, true);
-    if (soft) {
-      ctx.save(); ctx.filter = "blur(14px) brightness(1.15)"; ctx.globalAlpha = 0.22; ctx.globalCompositeOperation = "screen";
-      cover(ctx, video, CAM.x, CAM.y, CAM.w, CAM.h, true); ctx.restore();
-      ctx.filter = "none";
-    }
     ctx.save(); ctx.beginPath(); ctx.roundRect(CAM.x, CAM.y, CAM.w, CAM.h, 26); ctx.clip();
     ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2.5; ctx.fillStyle = "#fff";
     for (const lm of lastHands) {

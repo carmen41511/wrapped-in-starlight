@@ -1046,10 +1046,18 @@ const hold = { open: 0, point: 0, pinch2: 0, release: 0, heart: 0 };
 let lastPinch2T = -10;
 let sweepHist = [], lastPresent = { t: -1, vy: 0, y: 0 }, pullD0 = null, spinX = null;
 let fistsSince = -1, fistStart = -1;
-function checkStarLight(t) {
-  if (S.phase !== "tree" || taOf(t) <= 3.8) return;
+// Light the star: a POINTING index finger has to rest inside the treetop ring for ~0.4 s (the ring
+// fills up meanwhile). Before, any hand whose fingertip merely passed the treetop lit it at once,
+// so raising a hand or waving skipped step 2 by itself.
+let starHold = 0, starHoldT = -1;
+function checkStarLight(t, tips) {
+  if (S.phase !== "tree" || taOf(t) <= 4.3) { starHold = 0; starHoldT = -1; return; }
   const [sx, sy] = toGL(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z);
-  if (S.cursors.some(c => Math.hypot(c.px - sx, c.py - sy) < 75)) advance("point");
+  const pts = tips || S.cursors.map(c => [c.px, c.py]);
+  const inside = pts.some(([x, y]) => Math.hypot(x - sx, y - sy) < 60);
+  const dt = starHoldT < 0 ? 0 : Math.min(0.1, t - starHoldT); starHoldT = t;
+  starHold = inside ? starHold + dt : Math.max(0, starHold - dt * 2);
+  if (starHold >= 0.4) { starHold = 0; advance("point"); }
 }
 function flash(id) {
   const el = $(id); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 600);
@@ -1119,7 +1127,7 @@ function handleHands(list, t) {
   } else S.prevD = undefined;
 
   // light the star: guide the fingertip light up to the top of the tree
-  checkStarLight(t);
+  checkStarLight(t, list.filter((_, i) => poses[i] === "point").map(lm => tipToGL(lm[8])));
 
   // sweep down: per hand (sorted by x), the hand centre drops >= 0.1 of the frame within 0.6 s.
   // A hand that leaves the bottom of the frame while moving down also counts.
@@ -1684,6 +1692,10 @@ function composite(t) {
     ctx.strokeStyle = `rgba(255,226,170,${0.7 * (1 - pulse)})`; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(sx, sy, 30 + 50 * pulse, 0, 7); ctx.stroke();
     ctx.strokeStyle = "rgba(255,226,170,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 30, 0, 7); ctx.stroke();
+    if (starHold > 0) {                       // the ring fills while the fingertip rests on it
+      ctx.strokeStyle = "rgba(255,236,190,.95)"; ctx.lineWidth = 5; ctx.beginPath();
+      ctx.arc(sx, sy, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, starHold / 0.4)); ctx.stroke();
+    }
     if (S.cursors[0]) {
       ctx.setLineDash([4, 10]); ctx.strokeStyle = "rgba(255,226,170,.3)"; ctx.beginPath();
       ctx.moveTo(GL.x + S.cursors[0].px, GL.y + S.cursors[0].py); ctx.lineTo(sx, sy); ctx.stroke(); ctx.setLineDash([]);
@@ -1765,7 +1777,10 @@ function selftest() {
   const [sx, sy] = toGL(STAR_TOP.x, STAR_TOP.y, STAR_TOP.z);
   const tx = 1 - 0.12 - sx / GL.w * 0.76 + 0.08, ty = 0.1 + sy / GL.h * 0.75 + 0.11;
   run(0.3, () => [makeHand(tx, ty + 0.3, "point")]); out.notYet = S.phase;
-  run(0.8, i => [makeHand(tx, ty + 0.3 * Math.max(0, 1 - i / 15), "point")]); run(0.6, () => []); out.star = S.phase;
+  run(1.0, () => [makeHand(tx, ty + 0.3, "point")]);
+  run(0.6, i => [makeHand(tx, ty + 0.3 * Math.max(0, 1 - i / 6) , "open")]); out.openPassNoLight = S.phase;   // open hand over the top
+  run(0.15, () => [makeHand(tx, ty, "point")]); out.pointBrief = S.phase;                                     // too short
+  run(0.6, () => [makeHand(tx, ty, "point")]); run(0.6, () => []); out.star = S.phase;
   run(0.3, () => two("open", 0.55)); run(0.3, i => two("open", 0.55 + i * 0.015)); out.sweepLowIgnored = S.phase;
   run(0.3, () => two("open", 0.3)); run(0.3, i => two("open", 0.3 + i * 0.03)); out.sweep = S.phase;
   run(3.2, () => []); out.bow = S.phase;

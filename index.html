@@ -362,6 +362,7 @@ const I18N = {
     show_label: "Burn step captions into the video", show_hud: "Game-style hints",
     rec_format: "Recording frame", fmt_portrait: "Vertical 9:16 (for posting)", fmt_screen: "Match screen",
     rec_start: "● Start recording", rec_stop: "■ Stop recording",
+    share_fallback: "This browser can't share videos directly, so it was saved. Send it from your Downloads or Photos.",
     share_vid: "↗ Share video", gift_btn: "🎁 Send as a gift link",
     gift_note: "Your names, line, font and message travel in the link. Photos stay on this device.",
     gift_copied: "Link copied, paste it to a friend", share_title: "A Christmas card for you",
@@ -425,6 +426,7 @@ const I18N = {
     show_label: "把步骤字幕录进视频", show_hud: "游戏式操作提示",
     rec_format: "录制画面", fmt_portrait: "竖屏 9:16（发帖用）", fmt_screen: "跟随屏幕",
     rec_start: "● 开始录制", rec_stop: "■ 停止录制",
+    share_fallback: "这个浏览器不能直接分享视频，已帮你下载。去「下载」或相册里发给朋友吧。",
     share_vid: "↗ 分享视频", gift_btn: "🎁 生成礼物链接发给朋友",
     gift_note: "名字、那行字、字体和寄语都在链接里。照片只留在你这台设备上。",
     gift_copied: "链接已复制，粘贴发给朋友吧", share_title: "给你的圣诞贺卡",
@@ -1292,11 +1294,22 @@ recBtn.onclick = async () => {
     const blob = new Blob(chunks, { type: mime || "video/webm" });
     const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
     lastDl = [URL.createObjectURL(blob), ext]; dl.innerHTML = T("recorded", ...lastDl);
-    // phones: hand the video straight to the system share sheet (Instagram, WhatsApp, Messages…)
-    const file = new File([blob], `xmas-card.${ext}`, { type: blob.type });
-    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-    $("shareVid").hidden = !canShare;
-    $("shareVid").onclick = () => navigator.share({ files: [file], title: T("share_title") }).catch(() => {});
+    // hand the video to the system share sheet (Instagram, WhatsApp, Messages…). The recorder's type
+    // carries codec parameters ("video/mp4;codecs=avc1...") which the share allow-list rejects, so the
+    // file gets the bare type. Where the browser cannot share files (most desktop browsers, or plain
+    // http), the button still shows and saves the video instead, with a hint on what to do next.
+    const file = new File([blob], `xmas-card.${ext}`, { type: ext === "mp4" ? "video/mp4" : "video/webm" });
+    $("shareVid").hidden = false;
+    $("shareVid").onclick = async () => {
+      let ok = false;
+      try { ok = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch {}
+      if (ok) {
+        try { await navigator.share({ files: [file], title: T("share_title") }); return; }
+        catch (e) { if (e && e.name === "AbortError") return; }      // the person closed the share sheet
+      }
+      const a = document.createElement("a"); a.href = lastDl[0]; a.download = `xmas-card.${ext}`; a.click();
+      toast("⬇", T("share_fallback"));
+    };
     recBtn.textContent = T("rec_start"); recBtn.classList.remove("recording"); $("recChip").hidden = true;
     layoutLock = false; relayout();
   };

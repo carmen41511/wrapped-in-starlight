@@ -483,13 +483,13 @@ function computeLayout(vw, vh, forcePortrait) {
   LANDSCAPE = !forcePortrait && vw > vh * 1.05;
   if (!LANDSCAPE) {
     W = 1080; H = forcePortrait ? 1920 : Math.round(Math.min(2340, Math.max(1700, 1080 * vh / vw)));
-    CAM = { x: 60, y: Math.round(H * 0.13), w: 960, h: Math.round(H * 0.193) };
+    CAM = { x: 170, y: Math.round(H * 0.13), w: 740, h: Math.round(H * 0.25) };      // taller, narrower window
     SIG_X = W / 2; SIG_Y = CAM.y + CAM.h + 50;
     GL = { x: 0, y: SIG_Y + 20 }; GL.w = W; GL.h = H - GL.y;
   } else {
     H = 1080; W = Math.round(Math.min(2560, Math.max(1440, 1080 * vw / vh)));
-    const cw = Math.round(Math.min(W * 0.36, 820));
-    CAM = { x: 80, y: 150, w: cw, h: Math.round(Math.min(cw * 0.75, 640)) };
+    const cw = Math.round(Math.min(W * 0.3, 660));
+    CAM = { x: 100, y: 130, w: cw, h: Math.round(Math.min(cw * 1.05, 740)) };       // taller, narrower window
     SIG_X = CAM.x + CAM.w / 2; SIG_Y = CAM.y + CAM.h + 70;
     GL = { x: CAM.x + CAM.w + 20, y: 0, h: H }; GL.w = W - GL.x;
   }
